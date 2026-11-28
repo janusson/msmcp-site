@@ -6,6 +6,10 @@
    Deliberately a sibling of the personal site's Kanagawa Dragon palette: the
    same dark, low-glare canvas and warm headings, with a cooler cyan accent so
    MSMCP reads as scientific infrastructure rather than a copy of the homepage.
+
+   A light variant follows the OS preference (prefers-color-scheme: light) so
+   the page stays readable in bright environments; the dark palette remains the
+   default identity.
    ========================================================================== */
 
 @theme {
@@ -15,12 +19,16 @@
   --color-line: #2b3540;
   --color-line-soft: #232c35;
   --color-ink: #c9d1d5;
-  --color-ink-soft: #9aa6ad;
-  --color-ink-mute: #88949b;
+  --color-ink-soft: #b0bac2;
+  --color-ink-mute: #9aa6ad;
   --color-head: #e3dcc4;
   --color-accent: #6fb3c9;
   --color-accent-ink: #a8dcec;
   --color-accent-soft: #2d4753;
+
+  /* Surfaces that stay dark in both themes (code blocks, terminal chrome). */
+  --color-mono-bg: #10161a;
+  --color-btn-text: #0d1114;
 
   /* A compact type scale keeps labels readable and gives section titles room. */
   --text-note: 0.8125rem;
@@ -33,12 +41,31 @@
   --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* Light variant: warm paper canvas, darker accent for contrast. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-canvas: #f4f1e8;
+    --color-panel: #ffffff;
+    --color-panel-soft: #efe9dc;
+    --color-line: #d6cfbf;
+    --color-line-soft: #e4ddce;
+    --color-ink: #2b2f33;
+    --color-ink-soft: #4a5258;
+    --color-ink-mute: #6b7278;
+    --color-head: #1a1a1a;
+    --color-accent: #1f6f82;
+    --color-accent-ink: #145a6b;
+    --color-accent-soft: #d6e8ed;
+    --color-btn-text: #ffffff;
+  }
+}
+
 /* Element-level defaults live in the base layer, so Tailwind utilities on a
    specific element always win without `!important`. */
 @layer base {
   html {
     background-color: var(--color-canvas);
-    color-scheme: dark;
+    color-scheme: light dark;
     scroll-behavior: smooth;
     /* Anchor targets clear the sticky header. */
     scroll-padding-top: 5.5rem;
@@ -87,6 +114,11 @@
     html {
       scroll-behavior: auto;
     }
+    .card,
+    .btn {
+      transition: none !important;
+      transform: none !important;
+    }
   }
 }
 
@@ -133,6 +165,15 @@
     background: var(--color-panel);
     border: 1px solid var(--color-line);
     border-radius: 10px;
+    transition:
+      border-color 0.18s ease,
+      transform 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+  .card:hover {
+    border-color: var(--color-accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
   }
 
   .chip {
@@ -166,13 +207,13 @@
 
   .btn-primary {
     background: var(--color-accent);
-    color: #0d1114;
+    color: var(--color-btn-text);
     border-color: var(--color-accent);
   }
   .btn-primary:hover {
     background: var(--color-accent-ink);
     border-color: var(--color-accent-ink);
-    color: #0d1114;
+    color: var(--color-btn-text);
   }
 
   .btn-ghost {
@@ -189,7 +230,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-note);
     line-height: 1.7;
-    background: #10161a;
+    background: var(--color-mono-bg);
     border: 1px solid var(--color-line-soft);
     border-radius: 8px;
     overflow-x: auto;
@@ -202,6 +243,42 @@
     padding: 0;
   }
 
+  .terminal {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    background: var(--color-mono-bg);
+  }
+  .terminal-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.85rem;
+    border-bottom: 1px solid var(--color-line-soft);
+    background: var(--color-panel);
+  }
+  .terminal-bar::before {
+    content: "";
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 9999px;
+    background: #ff5f57;
+    box-shadow:
+      1.1rem 0 0 #febc2e,
+      2.2rem 0 0 #28c840;
+  }
+  .terminal-title {
+    margin-left: 2.6rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-note);
+    color: var(--color-ink-mute);
+  }
+  .terminal .mono-block {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
   .prose-link {
     text-decoration: underline;
     text-decoration-color: var(--color-accent-soft);
@@ -209,6 +286,57 @@
   }
   .prose-link:hover {
     text-decoration-color: var(--color-accent-ink);
+  }
+
+  /* Table of contents (wide screens only). */
+  .toc {
+    position: fixed;
+    right: 1.25rem;
+    top: 6rem;
+    width: 11rem;
+    font-size: var(--text-note);
+    display: none;
+  }
+  @media (min-width: 96rem) {
+    .toc {
+      display: block;
+    }
+  }
+  .toc a {
+    display: block;
+    padding: 0.15rem 0;
+    color: var(--color-ink-mute);
+    border-left: 2px solid var(--color-line-soft);
+    padding-left: 0.6rem;
+    margin-left: 0.1rem;
+  }
+  .toc a:hover {
+    color: var(--color-accent-ink);
+    border-left-color: var(--color-accent);
+  }
+  .toc-group {
+    margin-top: 0.75rem;
+  }
+  .toc-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink-mute);
+    margin-bottom: 0.25rem;
+  }
+
+  /* Back to top. */
+  .back-to-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    font-family: var(--font-mono);
+    font-size: var(--text-note);
+    color: var(--color-ink-mute);
+  }
+  .back-to-top:hover {
+    color: var(--color-accent-ink);
   }
 
   /* Skip link — visible only once focused. */
@@ -222,10 +350,41 @@
     left: 0.75rem;
     top: 0.75rem;
     background: var(--color-accent);
-    color: #0d1114;
+    color: var(--color-btn-text);
     padding: 0.5rem 0.9rem;
     border-radius: 6px;
     font-weight: 600;
     outline: 2px solid var(--color-accent-ink);
+  }
+
+  /* Print: expand collapsed detail and use a light canvas. */
+  @media print {
+    html {
+      color-scheme: light;
+    }
+    body {
+      background: #ffffff;
+      color: #000000;
+    }
+    .card {
+      background: #ffffff;
+      border-color: #cccccc;
+      box-shadow: none;
+      transform: none;
+    }
+    .toc,
+    .skip-link,
+    header {
+      display: none !important;
+    }
+    details > summary {
+      display: none;
+    }
+    details > * {
+      display: block !important;
+    }
+    a {
+      color: #000000;
+    }
   }
 }
