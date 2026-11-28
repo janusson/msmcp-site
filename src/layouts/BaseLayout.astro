@@ -54,6 +54,28 @@ const ogImage = new URL("/og.png", Astro.site).toString();
     <main id="main" tabindex="-1">
       <slot />
     </main>
+    <aside class="toc" aria-label="On this page">
+      <p class="toc-label">On this page</p>
+      <a href="#top">Top</a>
+      <a href="#example">Example</a>
+      <a href="#why">Why MSMCP</a>
+      <a href="#get-started">Get started</a>
+      <a href="#tools">Tools</a>
+      <div class="toc-group">
+        <p class="toc-label">Tool areas</p>
+        <a href="#tools-inspection">Inspection</a>
+        <a href="#tools-chemistry">Chemistry</a>
+        <a href="#tools-similarity">Similarity</a>
+        <a href="#tools-chromatograms">Chromatograms</a>
+        <a href="#tools-qc">QC</a>
+        <a href="#tools-search">Search</a>
+        <a href="#tools-diagnostics">Diagnostics</a>
+      </div>
+      <div class="toc-group">
+        <p class="toc-label">Reference</p>
+        <a href="#docs">Docs &amp; links</a>
+      </div>
+    </aside>
     <SiteFooter />
   </body>
 </html>
