@@ -26,8 +26,14 @@
   --color-accent-ink: #a8dcec;
   --color-accent-soft: #2d4753;
 
-  /* Surfaces that stay dark in both themes (code blocks, terminal chrome). */
+  /* Surfaces that stay dark in both themes (code blocks, terminal chrome),
+     together with the foregrounds used on them.  The mono-* foregrounds are
+     deliberately not re-themed below: pairing a light-theme text colour with a
+     permanently dark surface is unreadable. */
   --color-mono-bg: #10161a;
+  --color-mono-ink: #c9d1d5;
+  --color-mono-mute: #9aa6ad;
+  --color-mono-accent: #a8dcec;
   --color-btn-text: #0d1114;
 
   /* A compact type scale keeps labels readable and gives section titles room. */
@@ -41,7 +47,10 @@
   --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Light variant: warm paper canvas, darker accent for contrast. */
+/* Light variant: warm paper canvas, darker accent for contrast.  Every
+   foreground/background pair on this palette meets WCAG AA (4.5:1); the pairs
+   are asserted by tests/site-contracts.test.mjs.  Code and terminal surfaces
+   keep their dark palette, so --color-mono-* is intentionally absent here. */
 @media (prefers-color-scheme: light) {
   :root {
     --color-canvas: #f4f1e8;
@@ -51,7 +60,7 @@
     --color-line-soft: #e4ddce;
     --color-ink: #2b2f33;
     --color-ink-soft: #4a5258;
-    --color-ink-mute: #6b7278;
+    --color-ink-mute: #5c636a;
     --color-head: #1a1a1a;
     --color-accent: #1f6f82;
     --color-accent-ink: #145a6b;
@@ -107,7 +116,9 @@
 
   ::selection {
     background: var(--color-accent-soft);
-    color: #ffffff;
+    /* --color-head is the only token that contrasts with accent-soft in both
+       themes; a fixed #ffffff left light-mode selections unreadable. */
+    color: var(--color-head);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -231,6 +242,7 @@
     font-size: var(--text-note);
     line-height: 1.7;
     background: var(--color-mono-bg);
+    color: var(--color-mono-ink);
     border: 1px solid var(--color-line-soft);
     border-radius: 8px;
     overflow-x: auto;
@@ -241,6 +253,7 @@
     border: 0;
     border-radius: 0;
     padding: 0;
+    color: var(--color-mono-accent);
   }
 
   .terminal {

@@ -294,8 +294,11 @@ claim cannot be reproduced, it comes off the page rather than getting softened.
   table rather than a styled div grid.
 - Figures carry `role="img"` with a full text description, so the plotted values
   reach a screen reader.
-- Colour contrast targets WCAG AA against the dark canvas; the palette is a dark
-  sibling of the personal site's Kanagawa Dragon tokens rather than a copy.
+- Colour contrast meets WCAG AA in both palettes — the default dark canvas and the
+  `prefers-color-scheme: light` paper canvas — with every rendered text pair
+  asserted by `tests/site-contracts.test.mjs`. Code and terminal surfaces stay dark
+  in both themes, so their text uses the `--color-mono-*` tokens instead of the
+  theme's foreground tokens.
 - No JavaScript, no web fonts beyond two families, one HTML document (~52 KB) and
   one small CSS file. `prefers-reduced-motion` is respected (there is no animation
   to disable, but smooth scrolling is switched off for users who ask).

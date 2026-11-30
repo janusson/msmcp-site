@@ -330,6 +330,120 @@ describe("extractExternalUrls", () => {
   });
 });
 
+describe("palette contrast contract", () => {
+  const css = readFileSync(path.join(REPO_ROOT, "src/styles/global.css"), "utf8");
+
+  /** Colour tokens declared in the first block that starts with `header`. */
+  function readTokens(header) {
+    const start = css.indexOf(header);
+    assert.notEqual(start, -1, `missing ${header} in src/styles/global.css`);
+    const open = css.indexOf("{", start);
+    let depth = 0;
+    let end = open;
+    for (let i = open; i < css.length; i += 1) {
+      if (css[i] === "{") depth += 1;
+      else if (css[i] === "}" && (depth -= 1) === 0) {
+        end = i;
+        break;
+      }
+    }
+    const tokens = {};
+    for (const m of css
+      .slice(open + 1, end)
+      .matchAll(/--color-([a-z-]+):\s*(#[0-9a-fA-F]{3,6})\b/g)) {
+      tokens[m[1]] = m[2];
+    }
+    return tokens;
+  }
+
+  function channels(hex) {
+    const digits = hex.slice(1);
+    const expanded =
+      digits.length === 3
+        ? digits
+            .split("")
+            .map((d) => d + d)
+            .join("")
+        : digits;
+    return [0, 2, 4].map((i) => Number.parseInt(expanded.slice(i, i + 2), 16));
+  }
+
+  function luminance(hex) {
+    const [r, g, b] = channels(hex).map((c) => {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  function contrast(foreground, background) {
+    const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  const dark = readTokens("@theme {");
+  const light = { ...dark, ...readTokens("@media (prefers-color-scheme: light)") };
+
+  // Every pair the page actually renders: body and heading copy on the canvas,
+  // cards and inset panels; links and eyebrows; inline code; buttons, the skip
+  // link, selected text; and text on the permanently dark code surfaces.
+  const PAIRS = [
+    ["ink", "canvas"],
+    ["ink", "panel"],
+    ["ink", "panel-soft"],
+    ["ink-soft", "canvas"],
+    ["ink-soft", "panel"],
+    ["ink-soft", "panel-soft"],
+    ["ink-mute", "canvas"],
+    ["ink-mute", "panel"],
+    ["ink-mute", "panel-soft"],
+    ["head", "canvas"],
+    ["head", "panel"],
+    ["head", "panel-soft"],
+    ["accent", "canvas"],
+    ["accent", "panel"],
+    ["accent-ink", "canvas"],
+    ["accent-ink", "panel"],
+    ["accent-ink", "panel-soft"],
+    ["btn-text", "accent"],
+    ["btn-text", "accent-ink"],
+    ["head", "accent-soft"],
+    ["mono-ink", "mono-bg"],
+    ["mono-mute", "mono-bg"],
+    ["mono-accent", "mono-bg"],
+  ];
+
+  for (const [themeName, palette] of [
+    ["dark", dark],
+    ["light", light],
+  ]) {
+    it(`meets WCAG AA (4.5:1) for every text pair in the ${themeName} palette`, () => {
+      const failures = [];
+      for (const [foreground, background] of PAIRS) {
+        const fg = palette[foreground];
+        const bg = palette[background];
+        assert.ok(fg, `missing --color-${foreground} in the ${themeName} palette`);
+        assert.ok(bg, `missing --color-${background} in the ${themeName} palette`);
+        const ratio = contrast(fg, bg);
+        if (ratio < 4.5) {
+          failures.push(
+            `--color-${foreground} (${fg}) on --color-${background} (${bg}): ${ratio.toFixed(2)}:1`,
+          );
+        }
+      }
+      assert.deepEqual(failures, []);
+    });
+  }
+
+  it("keeps the dark code surfaces on their own foregrounds in both themes", () => {
+    const lightTokens = readTokens("@media (prefers-color-scheme: light)");
+    const overridden = Object.keys(lightTokens).filter((name) => name.startsWith("mono-"));
+    assert.deepEqual(overridden, [], "the light theme must not re-colour code surfaces");
+    assert.match(css, /\.mono-block\s*\{[^}]*color:\s*var\(--color-mono-ink\)/);
+    assert.match(css, /\.mono-block code\s*\{[^}]*color:\s*var\(--color-mono-accent\)/);
+  });
+});
+
 describe("repository configuration and dependency lockfile contracts", () => {
   it("keeps package.json dependency specs synchronized with package-lock.json", () => {
     const pkg = JSON.parse(readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
