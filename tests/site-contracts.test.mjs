@@ -16,7 +16,12 @@ import {
   analyzeHtml,
   extractLocalAssetPaths,
 } from "../scripts/verify-build.mjs";
-import { extractExternalUrls } from "../scripts/check-links.mjs";
+import {
+  extractExternalUrls,
+  extractFragmentLinks,
+  headingSlugs,
+  rawMarkdownUrl,
+} from "../scripts/check-links.mjs";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -415,6 +420,57 @@ describe("scripts tolerate stdin invocation", () => {
       assert.match(result.stdout, /imported/);
     });
   }
+});
+
+describe("check-links documentation anchors", () => {
+  it("maps a GitHub blob URL to the raw Markdown it renders from, and nothing else", () => {
+    assert.equal(
+      rawMarkdownUrl("https://github.com/janusson/MSMCP/blob/1.0.2/docs/chromatograms.md#schema"),
+      "https://raw.githubusercontent.com/janusson/MSMCP/1.0.2/docs/chromatograms.md",
+    );
+    assert.equal(
+      rawMarkdownUrl("https://github.com/janusson/MSMCP/tree/1.0.2/examples"),
+      undefined,
+    );
+    assert.equal(rawMarkdownUrl("https://github.com/janusson/MSMCP/blob/1.0.2/LICENSE"), undefined);
+    assert.equal(rawMarkdownUrl("https://evil.example/blob/main/x.md"), undefined);
+    assert.equal(rawMarkdownUrl("not a url"), undefined);
+  });
+
+  it("derives GitHub heading anchors, including the doubled hyphen around a dash", () => {
+    const markdown = [
+      "# MSMCP Scientific Validation",
+      "## 4. Capability 2 — Exact mass and isotope calculations",
+      "### 4.1 Constants: `source`, precision",
+      "## Reproduction",
+      "## Reproduction",
+    ].join("\n");
+    assert.deepEqual(headingSlugs(markdown), [
+      "msmcp-scientific-validation",
+      "4-capability-2--exact-mass-and-isotope-calculations",
+      "41-constants-source-precision",
+      "reproduction",
+      "reproduction-1",
+    ]);
+  });
+
+  it("collects only Markdown links that carry a fragment, whatever the quoting", () => {
+    const html = buildValidHtmlFixture().replace(
+      "</body>",
+      "<a href='https://github.com/janusson/MSMCP/blob/1.0.2/README.md#security-notes'>x</a></body>",
+    );
+    const links = extractFragmentLinks(html);
+    assert.ok(
+      links.includes(
+        "https://github.com/janusson/MSMCP/blob/1.0.2/SCIENTIFIC_VALIDATION.md#4-capability-2",
+      ),
+    );
+    assert.ok(
+      links.includes("https://github.com/janusson/MSMCP/blob/1.0.2/README.md#security-notes"),
+    );
+    assert.ok(links.every((url) => url.includes("#")));
+    assert.ok(!links.some((url) => url.includes("/tree/")));
+  });
 });
 
 describe("repository configuration and dependency lockfile contracts", () => {

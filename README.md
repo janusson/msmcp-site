@@ -78,7 +78,7 @@ Optional maintenance targets (dependency audit and live network checks):
 make deps-sync     # verify package-lock.json satisfies package.json (offline)
 make audit         # run npm security audit (exits non-zero on findings)
 make outdated      # list outdated direct/transitive npm packages
-make check-links   # verify external HTTPS links in built HTML resolve (networked)
+make check-links   # verify external HTTPS links and pinned doc anchors resolve (networked)
 ```
 
 `tests/site-contracts.test.mjs` uses Node's built-in test runner (`node --test`) to
@@ -133,7 +133,7 @@ change, render the page and look at it.** It was checked in headless Chromium at
 │   ├── robots.txt
 │   └── sitemap.xml
 ├── scripts/
-│   ├── check-links.mjs       # external HTTPS link resolver (`make check-links`)
+│   ├── check-links.mjs       # external link + doc-anchor resolver (`make check-links`)
 │   ├── make-og-card.py       # regenerates og.png by hand when the headline changes
 │   └── verify-build.mjs      # post-build HTML, asset, security, and a11y verifier
 ├── tests/

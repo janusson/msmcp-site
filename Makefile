@@ -10,7 +10,7 @@
 #   make test          run unit tests and post-build contract verification
 #   make all           deterministic offline gate (used by CI)
 #   make audit         npm vulnerability check (networked)
-#   make check-links   verify external HTTPS URLs in built HTML (networked)
+#   make check-links   verify external HTTPS URLs and doc anchors (networked)
 # ─────────────────────────────────────────────────────────────────────────────
 
 .DEFAULT_GOAL := help
@@ -88,7 +88,7 @@ audit: $(STAMP)
 outdated: $(STAMP)
 	npm outdated || true
 
-## check-links   Verify external HTTPS links in dist/index.html resolve
+## check-links   Verify external links and pinned documentation anchors in dist/index.html
 check-links: build
 	node scripts/check-links.mjs
 

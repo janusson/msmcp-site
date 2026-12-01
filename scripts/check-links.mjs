@@ -2,15 +2,22 @@
 /**
  * Proactive external-link availability checker for the built site.
  *
- * Reads `dist/index.html`, deduplicates external HTTPS URLs (stripping
- * URL fragments, which servers do not receive), and verifies each endpoint
- * returns HTTP 2xx/3xx via HEAD with a GET fallback for hosts that disallow HEAD.
+ * Reads `dist/index.html`, deduplicates external HTTPS URLs (stripping URL
+ * fragments, which servers do not receive), and verifies each endpoint returns
+ * HTTP 2xx/3xx via HEAD with a GET fallback for hosts that disallow HEAD.
+ *
+ * Fragments are then checked separately for links into a GitHub Markdown file:
+ * a `blob/<ref>/<path>.md#heading` link resolves to the top of the file whatever
+ * the fragment says, so a renamed heading would silently degrade the site's
+ * pinned documentation links. Each such fragment is compared against the heading
+ * slugs of the raw Markdown at that ref.
  *
  * Requires network access (`make check-links`). Kept separate from `make all`
  * so CI builds stay deterministic and offline-safe.
  */
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { parseStartTags } from "./verify-build.mjs";
 
 const DEFAULT_HTML = "dist/index.html";
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -32,6 +39,62 @@ export function extractExternalUrls(html) {
     unique.add(parsed.toString());
   }
   return [...unique].sort();
+}
+
+/**
+ * Maps a GitHub `blob/<ref>/<path>.md` URL to the raw Markdown it renders from.
+ * Returns undefined for anything else, including non-Markdown blobs.
+ */
+export function rawMarkdownUrl(href) {
+  let url;
+  try {
+    url = new URL(href);
+  } catch {
+    return undefined;
+  }
+  if (url.hostname !== "github.com") return undefined;
+  const match = /^\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+\.md)$/i.exec(url.pathname);
+  if (!match) return undefined;
+  const [, owner, repo, ref, file] = match;
+  return `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${file}`;
+}
+
+/**
+ * GitHub's heading anchors for a Markdown document (github-slugger rules):
+ * lowercase, punctuation dropped, every space turned into one hyphen — which is
+ * why an em dash between spaces yields the doubled `--` — and repeats suffixed
+ * `-1`, `-2`. Only ATX headings (`#` … `######`) are considered.
+ */
+export function headingSlugs(markdown) {
+  const seen = new Map();
+  const slugs = [];
+  for (const line of markdown.split("\n")) {
+    const heading = /^#{1,6}\s+(.*?)(?:\s+#+)?\s*$/.exec(line);
+    if (!heading) continue;
+    const base = heading[1]
+      .replace(/<[^>]+>/g, "")
+      .replace(/`([^`]*)`/g, "$1")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/[*_~]/g, "")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+      .trim()
+      .replace(/\s/g, "-");
+    if (!base) continue;
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    slugs.push(count === 0 ? base : `${base}-${count}`);
+  }
+  return slugs;
+}
+
+/** External Markdown links whose fragment names a heading (the ones anchors can be checked for). */
+export function extractFragmentLinks(html) {
+  const links = parseStartTags(html)
+    .map((tag) => tag.attrs.get("href"))
+    .filter((href) => typeof href === "string" && href.includes("#"))
+    .filter((href) => rawMarkdownUrl(href) !== undefined);
+  return [...new Set(links)].sort();
 }
 
 async function fetchStatus(url, method) {
@@ -92,6 +155,45 @@ async function checkUrlsByHost(urls) {
   return urls.map((u) => results.get(u));
 }
 
+/** Fetches a text response body, rejecting non-2xx statuses. */
+async function fetchText(url) {
+  const response = await fetch(url, {
+    redirect: "follow",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers: {
+      "user-agent": "msmcp-site-link-check/1.0 (+https://msmcp.dev)",
+      accept: "text/plain,*/*;q=0.8",
+    },
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.text();
+}
+
+/**
+ * Checks each `blob/<ref>/<path>.md#heading` link against that ref's headings.
+ * Sequential on purpose: one raw.githubusercontent.com request per document.
+ */
+async function checkAnchors(links) {
+  const results = [];
+  for (const [index, url] of links.entries()) {
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, HOST_DELAY_MS));
+    const fragment = decodeURIComponent(new URL(url).hash.slice(1));
+    try {
+      const slugs = headingSlugs(await fetchText(rawMarkdownUrl(url)));
+      results.push({
+        url,
+        ok: slugs.includes(fragment),
+        detail: slugs.includes(fragment)
+          ? `${slugs.length} headings`
+          : `no heading "${fragment}" among ${slugs.length} headings`,
+      });
+    } catch (err) {
+      results.push({ url, ok: false, detail: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  return results;
+}
+
 async function main() {
   const htmlPath = process.argv[2] ?? DEFAULT_HTML;
   if (!existsSync(htmlPath)) {
@@ -99,9 +201,11 @@ async function main() {
     process.exit(1);
   }
 
-  const urls = extractExternalUrls(readFileSync(htmlPath, "utf8"));
+  const html = readFileSync(htmlPath, "utf8");
+  const urls = extractExternalUrls(html);
   const results = await checkUrlsByHost(urls);
-  const failures = results.filter((r) => !r.ok);
+  const anchorResults = await checkAnchors(extractFragmentLinks(html));
+  const failures = [...results, ...anchorResults].filter((r) => !r.ok);
 
   for (const r of results) {
     if (r.ok) {
@@ -111,12 +215,22 @@ async function main() {
     }
   }
 
+  for (const r of anchorResults) {
+    if (r.ok) {
+      console.log(`  ok    anchor  ${r.url} (${r.detail})`);
+    } else {
+      console.log(`  FAIL  anchor  ${r.url} -- ${r.detail}`);
+    }
+  }
+
   console.log("");
   if (failures.length > 0) {
     console.error(`check-links: ${failures.length} external URL(s) failed.`);
     process.exit(1);
   }
-  console.log(`check-links: all ${results.length} unique external URLs resolved.`);
+  console.log(
+    `check-links: all ${results.length} unique external URLs resolved, ${anchorResults.length} documentation anchor(s) verified.`,
+  );
 }
 
 // `node -` (and other stdin invocations) leave argv[1] as "-", which is not a path;
