@@ -91,31 +91,6 @@ export function parseJsonCodeBlock(html, marker) {
   }
 }
 
-/** Extracts local asset paths referenced by HTML metadata, styles, and media tags. */
-export function extractLocalAssetPaths(html) {
-  const refs = [
-    ...[...html.matchAll(/<meta\s+property="og:image"\s+content="([^"]+)"/gi)].map((m) => m[1]),
-    ...[...html.matchAll(/<meta\s+name="twitter:image"\s+content="([^"]+)"/gi)].map((m) => m[1]),
-    ...[...html.matchAll(/<link\b[^>]*>/gi)]
-      .filter((m) => /\brel="(?:icon|stylesheet|apple-touch-icon)"/i.test(m[0]))
-      .map((m) => /\bhref="([^"]+)"/i.exec(m[0])?.[1])
-      .filter(Boolean),
-    ...[...html.matchAll(/<(?:img|source)\b[^>]*\bsrc="([^"]+)"/gi)].map((m) => m[1]),
-  ].filter((u) => !u.startsWith("data:"));
-
-  const siteOrigin =
-    /<meta\s+property="og:url"\s+content="(https?:\/\/[^/"]+)/i.exec(html)?.[1] ?? "";
-  const localPaths = [];
-  for (const ref of refs) {
-    if (siteOrigin && ref.startsWith(siteOrigin)) {
-      localPaths.push(ref.slice(siteOrigin.length));
-    } else if (ref.startsWith("/")) {
-      localPaths.push(ref);
-    }
-  }
-  return [...new Set(localPaths)];
-}
-
 // The HTML attribute grammar. Attribute values may be double-quoted, single-quoted
 // or unquoted, and `/` separates the tag name from the first attribute just as
 // whitespace does (`<svg/onload=…>` is a start tag with an `onload` attribute, not
@@ -142,6 +117,46 @@ function parseStartTags(html) {
   });
 }
 
+/** Extracts local asset paths referenced by HTML metadata, styles, and media tags. */
+export function extractLocalAssetPaths(html) {
+  const tags = parseStartTags(html);
+  const metaContent = (key) =>
+    tags
+      .find(
+        (tag) =>
+          tag.name === "meta" &&
+          (tag.attrs.get("property") ?? tag.attrs.get("name")) === key &&
+          tag.attrs.has("content"),
+      )
+      ?.attrs.get("content");
+
+  const refs = [
+    metaContent("og:image"),
+    metaContent("twitter:image"),
+    ...tags
+      .filter(
+        (tag) =>
+          tag.name === "link" &&
+          /(?:^|\s)(?:icon|stylesheet|apple-touch-icon)(?:\s|$)/i.test(tag.attrs.get("rel") ?? ""),
+      )
+      .map((tag) => tag.attrs.get("href")),
+    ...tags
+      .filter((tag) => (tag.name === "img" || tag.name === "source") && tag.attrs.has("src"))
+      .map((tag) => tag.attrs.get("src")),
+  ].filter((ref) => typeof ref === "string" && !ref.startsWith("data:"));
+
+  const siteOrigin = /^https?:\/\/[^/"']+/.exec(metaContent("og:url") ?? "")?.[0] ?? "";
+  const localPaths = [];
+  for (const ref of refs) {
+    if (siteOrigin && ref.startsWith(siteOrigin)) {
+      localPaths.push(ref.slice(siteOrigin.length));
+    } else if (ref.startsWith("/")) {
+      localPaths.push(ref);
+    }
+  }
+  return [...new Set(localPaths)];
+}
+
 /** Runs all pure HTML structure, content, security, and accessibility assertions. */
 export function analyzeHtml(html) {
   const checks = [];
@@ -155,7 +170,8 @@ export function analyzeHtml(html) {
   check("lang attribute on <html>", /<html[^>]+lang="[a-z-]+"/i.test(html));
   check("meta description present", /<meta\s+name="description"\s+content="[^"]{50,}"/i.test(html));
 
-  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  const tags = parseStartTags(html);
+  const ids = tags.map((tag) => tag.attrs.get("id")).filter(Boolean);
   const duplicateIds = [...new Set(ids.filter((id, idx) => ids.indexOf(id) !== idx))];
   check(
     `no duplicate id attributes (${ids.length} checked)`,
@@ -216,7 +232,10 @@ export function analyzeHtml(html) {
 
   // ---- in-page anchors -----------------------------------------------------
   const idSet = new Set(ids);
-  const anchors = [...html.matchAll(/href="#([^"]*)"/g)].map((m) => m[1]);
+  const anchors = tags
+    .map((tag) => tag.attrs.get("href"))
+    .filter((href) => typeof href === "string" && href.startsWith("#"))
+    .map((href) => href.slice(1));
   const deadAnchors = [...new Set(anchors)].filter((a) => a === "" || !idSet.has(a));
   check(
     `every in-page anchor resolves (${new Set(anchors).size} targets)`,
@@ -345,10 +364,9 @@ export function analyzeHtml(html) {
   );
 
   // ---- link & active-content security hygiene ------------------------------
-  // Attributes are parsed once here, so no check below depends on how the markup
-  // spells an attribute: `<svg/onload=…>` and `href='javascript:…'` are read the
-  // same way a browser reads them.
-  const tags = parseStartTags(html);
+  // Attributes were parsed once at the top of this function, so no check below
+  // depends on how the markup spells an attribute: `<svg/onload=…>` and
+  // `href='javascript:…'` are read the same way a browser reads them.
   const presentAttrs = (tag, ...names) =>
     names.map((name) => [name, tag.attrs.get(name)]).filter(([, value]) => value !== undefined);
 
@@ -449,9 +467,14 @@ export function analyzeHtml(html) {
   const visible = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "");
   const welded = [];
   for (const re of [
-    new RegExp(`[A-Za-z0-9,.;:)\\]](<(?:${INLINE})\\b[^>]*>(?=[A-Za-z0-9]))`, "g"),
+    new RegExp(`[A-Za-z0-9,.;:)\\]]<(?:${INLINE})\\b[^>]*>(?=[A-Za-z0-9])`, "g"),
     new RegExp(`[A-Za-z0-9]<\\/(?:${INLINE})>(?=[A-Za-z0-9])`, "g"),
   ]) {
+    // Deliberately not scanned: `foo</span><code>bar`, where two inline elements
+    // touch with no text between them. Whether those words weld is a layout
+    // question — the page's own flex rows put `gap` between sibling spans, and a
+    // raw-HTML rule cannot see that, so it would report the page's 54 legitimate
+    // flex siblings as defects. That boundary needs a rendered DOM, not markup.
     for (const m of visible.matchAll(re)) {
       welded.push(visible.slice(Math.max(0, m.index - 30), m.index + 44).replace(/\s+/g, " "));
     }
@@ -616,8 +639,12 @@ function main() {
   );
 }
 
+// `node -` (and other stdin invocations) leave argv[1] as "-", which is not a path;
+// importing the module that way must not crash the entrypoint check.
 const isEntrypoint =
-  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  Boolean(process.argv[1]) &&
+  existsSync(process.argv[1]) &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 
 if (isEntrypoint) {
   main();

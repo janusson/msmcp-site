@@ -119,8 +119,12 @@ async function main() {
   console.log(`check-links: all ${results.length} unique external URLs resolved.`);
 }
 
+// `node -` (and other stdin invocations) leave argv[1] as "-", which is not a path;
+// importing the module that way must not crash the entrypoint check.
 const isEntrypoint =
-  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  Boolean(process.argv[1]) &&
+  existsSync(process.argv[1]) &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 
 if (isEntrypoint) {
   await main();

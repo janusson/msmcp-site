@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { pathToFileURL } from "node:url";
 import {
   CANONICAL_ORIGIN,
   ENV_VARS,
@@ -206,6 +208,17 @@ describe("analyzeHtml security & contract regressions", () => {
     assert.ok(failures.some((n) => n.includes("in-page anchor resolves")));
   });
 
+  it("finds ids and anchors whatever the attribute quoting", () => {
+    const duplicate = buildValidHtmlFixture().replace("<footer>", "<footer><span id='top'></span>");
+    assert.ok(getFailureNames(duplicate).some((n) => n.includes("duplicate id")));
+
+    const dead = buildValidHtmlFixture().replace(
+      "</body>",
+      "<a href='#missing-section'>bad</a></body>",
+    );
+    assert.ok(getFailureNames(dead).some((n) => n.includes("in-page anchor resolves")));
+  });
+
   it("rejects skipped heading hierarchy levels", () => {
     const html = buildValidHtmlFixture().replace("<h2>Example</h2>", "<h4>Example</h4>");
     const failures = getFailureNames(html);
@@ -324,6 +337,20 @@ describe("extractLocalAssetPaths and analyzeDist", () => {
     assert.deepEqual(assets.sort(), ["/_astro/index.css", "/favicon.svg", "/og.png"]);
   });
 
+  it("extracts assets whatever the attribute order and quoting", () => {
+    const html = buildValidHtmlFixture()
+      .replace('<link rel="icon" href="/favicon.svg" />', "<link href='/favicon.svg' rel='icon' />")
+      .replace(
+        `<meta property="og:image" content="${CANONICAL_ORIGIN}/og.png" />`,
+        `<meta content='${CANONICAL_ORIGIN}/og.png' property='og:image' />`,
+      );
+    assert.deepEqual(extractLocalAssetPaths(html).sort(), [
+      "/_astro/index.css",
+      "/favicon.svg",
+      "/og.png",
+    ]);
+  });
+
   it("passes on a valid dist directory and catches missing CSS, JS bundles, and bad robots/sitemap", () => {
     const tmpDir = mkdtempSync(path.join(os.tmpdir(), "msmcp-dist-"));
     try {
@@ -374,6 +401,20 @@ describe("extractExternalUrls", () => {
     );
     assert.ok(urls.every((u) => !u.includes("#")));
   });
+});
+
+describe("scripts tolerate stdin invocation", () => {
+  for (const script of ["verify-build.mjs", "check-links.mjs"]) {
+    it(`${script} imports from a stdin script without crashing`, () => {
+      const url = pathToFileURL(path.join(REPO_ROOT, "scripts", script)).href;
+      const result = spawnSync(process.execPath, ["-"], {
+        input: `import(${JSON.stringify(url)}).then(() => console.log("imported"));`,
+        encoding: "utf8",
+      });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /imported/);
+    });
+  }
 });
 
 describe("repository configuration and dependency lockfile contracts", () => {
