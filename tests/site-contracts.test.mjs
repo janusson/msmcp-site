@@ -272,6 +272,52 @@ describe("analyzeHtml security & contract regressions", () => {
   });
 });
 
+// Browsers accept more attribute syntax than `name="value"` separated by spaces:
+// single-quoted and unquoted values are valid, and `/` ends the tag name just as a
+// space does, which is what makes `<svg/onload=…>` an executable payload. A check
+// that only recognises the pretty-printed form reports a clean page for markup a
+// browser still runs.
+describe("security checks are not defeated by alternate attribute syntax", () => {
+  const cases = [
+    ["<svg/onload=alert(1)>", "no inline DOM event handler attributes"],
+    ["<svg/ONLOAD=alert(1)>", "no inline DOM event handler attributes"],
+    ["<img/onerror=alert(1) src=x>", "no inline DOM event handler attributes"],
+    [
+      "<a href='javascript:alert(1)'>js</a>",
+      "no dangerous javascript:, vbscript:, or data:text/html URIs",
+    ],
+    [
+      "<a href=javascript:alert(1)>js</a>",
+      "no dangerous javascript:, vbscript:, or data:text/html URIs",
+    ],
+    ["<a href=''>empty</a>", "no empty href or src attributes"],
+    [
+      "<a href='https://evil.example/x' target='_blank'>evil</a>",
+      "every external link points at a known-in-good-faith host",
+    ],
+    [
+      "<a href=https://evil.example/x target=_blank rel=noopener>evil</a>",
+      "every external link points at a known-in-good-faith host",
+    ],
+  ];
+
+  for (const [payload, failure] of cases) {
+    it(`flags ${payload}`, () => {
+      const html = buildValidHtmlFixture().replace("</body>", `${payload}</body>`);
+      const failures = getFailureNames(html);
+      assert.ok(failures.includes(failure), `expected "${failure}" for ${payload}`);
+    });
+  }
+
+  it("keeps trusting allowlisted destinations written with single quotes", () => {
+    const html = buildValidHtmlFixture().replace(
+      "</body>",
+      "<a href='https://docs.astral.sh/uv/' target='_blank' rel='noopener'>uv</a></body>",
+    );
+    assert.deepEqual(getFailureNames(html), []);
+  });
+});
+
 describe("extractLocalAssetPaths and analyzeDist", () => {
   it("extracts local metadata, icon, stylesheet, and media paths while ignoring external CDNs", () => {
     const assets = extractLocalAssetPaths(buildValidHtmlFixture());

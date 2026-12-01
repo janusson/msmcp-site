@@ -116,6 +116,32 @@ export function extractLocalAssetPaths(html) {
   return [...new Set(localPaths)];
 }
 
+// The HTML attribute grammar. Attribute values may be double-quoted, single-quoted
+// or unquoted, and `/` separates the tag name from the first attribute just as
+// whitespace does (`<svg/onload=…>` is a start tag with an `onload` attribute, not
+// a self-closing `svg`). Both patterns are built from these pieces so a scanner
+// sees the markup a browser sees instead of only its prettiest spelling.
+const UNQUOTED_VALUE = "[^\\s\"'=<>`]+";
+const ATTRIBUTE = `[^\\s"'>/=]+(?:\\s*=\\s*(?:"[^"]*"|'[^']*'|${UNQUOTED_VALUE}))?`;
+const START_TAG_RE = new RegExp(`<([a-z][a-z0-9:-]*)((?:[\\s/]+${ATTRIBUTE})*)\\s*/?>`, "gi");
+const ATTRIBUTE_RE = new RegExp(
+  `([^\\s"'>/=]+)(?:\\s*=\\s*(?:"([^"]*)"|'([^']*)'|(${UNQUOTED_VALUE})))?`,
+  "g",
+);
+
+/** Parses every start tag in `html` into its name, raw source, and attributes. */
+function parseStartTags(html) {
+  return [...html.matchAll(START_TAG_RE)].map((tag) => {
+    const attrs = new Map();
+    for (const attribute of tag[2].matchAll(ATTRIBUTE_RE)) {
+      const name = attribute[1].toLowerCase();
+      // First occurrence wins, as in a browser's HTML parser.
+      if (!attrs.has(name)) attrs.set(name, attribute[2] ?? attribute[3] ?? attribute[4] ?? "");
+    }
+    return { name: tag[1].toLowerCase(), raw: tag[0], attrs };
+  });
+}
+
 /** Runs all pure HTML structure, content, security, and accessibility assertions. */
 export function analyzeHtml(html) {
   const checks = [];
@@ -319,16 +345,25 @@ export function analyzeHtml(html) {
   );
 
   // ---- link & active-content security hygiene ------------------------------
-  const emptyTargets = [...html.matchAll(/\b(?:href|src)=""/gi)];
-  check(
-    "no empty href or src attributes",
-    emptyTargets.length === 0,
-    `found ${emptyTargets.length}`,
-  );
+  // Attributes are parsed once here, so no check below depends on how the markup
+  // spells an attribute: `<svg/onload=…>` and `href='javascript:…'` are read the
+  // same way a browser reads them.
+  const tags = parseStartTags(html);
+  const presentAttrs = (tag, ...names) =>
+    names.map((name) => [name, tag.attrs.get(name)]).filter(([, value]) => value !== undefined);
 
-  const dangerousUris = [
-    ...html.matchAll(/\b(?:href|src)\s*=\s*"\s*(?:javascript:|vbscript:|data:text\/html)[^"]*"/gi),
-  ].map((m) => m[0]);
+  const emptyTargets = tags.flatMap((tag) =>
+    presentAttrs(tag, "href", "src")
+      .filter(([, value]) => value === "")
+      .map(([name]) => `${tag.name}[${name}]`),
+  );
+  check("no empty href or src attributes", emptyTargets.length === 0, emptyTargets.join(", "));
+
+  const dangerousUris = tags.flatMap((tag) =>
+    presentAttrs(tag, "href", "src")
+      .filter(([, value]) => /^\s*(?:javascript:|vbscript:|data:text\/html)/i.test(value))
+      .map(([name, value]) => `${tag.name}[${name}="${value.trim().slice(0, 40)}"]`),
+  );
   check(
     "no dangerous javascript:, vbscript:, or data:text/html URIs",
     dangerousUris.length === 0,
@@ -338,31 +373,30 @@ export function analyzeHtml(html) {
   const scriptTags = html.match(/<script\b/gi) ?? [];
   check("no <script> elements in HTML", scriptTags.length === 0, `found ${scriptTags.length}`);
 
-  const eventHandlerTags = [...html.matchAll(/<[a-z][a-z0-9-]*\b([^>]*)>/gi)]
-    .map((m) => ({
-      tag: m[0],
-      // Strip attribute values before checking for on* attribute names so
-      // descriptive text inside attributes (e.g. aria-label) is not flagged.
-      bareAttrs: m[1].replace(/"[^"]*"|'[^']*'/g, " "),
-    }))
-    .filter(({ bareAttrs }) => /(?:^|\s)on[a-z]+\s*=/i.test(bareAttrs))
-    .map(({ tag }) => tag.slice(0, 60));
+  const eventHandlerTags = tags
+    .filter((tag) => [...tag.attrs.keys()].some((name) => /^on[a-z]+$/.test(name)))
+    .map((tag) => tag.raw.slice(0, 60));
   check(
     "no inline DOM event handler attributes",
     eventHandlerTags.length === 0,
     eventHandlerTags.slice(0, 3).join(", "),
   );
 
-  const external = [...html.matchAll(/<(?:a|link)\b[^>]*\bhref="([^"]+)"[^>]*>/gi)]
-    // Canonical metadata has its own check; include font resource links here.
-    .filter((m) => /^<a\b/i.test(m[0]) || /\brel="(?:stylesheet|preconnect)"/i.test(m[0]))
-    .map((m) => ({ href: m[1], tag: m[0] }))
-    .filter((l) => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(l.href.trim()));
+  const isResourceLink = (tag) =>
+    tag.name === "link" &&
+    /(?:^|\s)(?:stylesheet|preconnect)(?:\s|$)/i.test(tag.attrs.get("rel") ?? "");
+  const external = tags
+    .filter((tag) => (tag.name === "a" || isResourceLink(tag)) && tag.attrs.has("href"))
+    .map((tag) => ({ href: tag.attrs.get("href"), attrs: tag.attrs }))
+    // Canonical metadata and in-page fragments are checked separately.
+    .filter((link) => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(link.href.trim()));
   const insecure = external.filter((l) => /^http:/i.test(l.href.trim()));
   check("no insecure http:// links", insecure.length === 0, insecure.map((l) => l.href).join(", "));
 
   const unrel = external.filter(
-    (l) => /\btarget="_blank"/i.test(l.tag) && !/\brel="[^"]*\bnoopener\b/i.test(l.tag),
+    ({ attrs }) =>
+      (attrs.get("target") ?? "").toLowerCase() === "_blank" &&
+      !/\bnoopener\b/i.test(attrs.get("rel") ?? ""),
   );
   check(
     `target="_blank" links carry rel="noopener" (${external.length} external links)`,
