@@ -2,26 +2,33 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import IsotopeFigure from "../components/IsotopeFigure.astro";
 import ReferenceFlow from "../components/ReferenceFlow.astro";
+import {
+  PIP_COMMAND,
+  PYPI_RELEASE_URL,
+  RELEASE,
+  RELEASE_NOTES_URL,
+  SERVER_ARGS,
+  SERVER_COMMAND,
+  UV_TOOL_COMMAND,
+  githubBlob,
+  githubTree,
+} from "../data/release.mjs";
 
 const title = "MSMCP — an MCP server for mass spectrometry data";
 const description =
   "An open-source MCP server that lets an AI assistant read your own mzML, MGF and imzML files: precursor and isotope checks, MS/MS library matching and QC, computed locally.";
 
-const REPO = "https://github.com/janusson/MSMCP";
+const REPO = RELEASE.repo;
 
 /* These are the published PyPI command and stdio-server configurations.
    Keeping the same pinned command across quickstart and client configs makes
    onboarding directly testable and prevents drift back to a source checkout. */
-const installSnippet = "uvx --python 3.13 --from msmcp==1.0.2 msmcp";
-const pipInstallSnippet = "pip install msmcp==1.0.2";
-const uvToolSnippet = "uv tool install --python 3.13 msmcp==1.0.2";
-
 const claudeSnippet = JSON.stringify(
   {
     mcpServers: {
       msmcp: {
         command: "uvx",
-        args: ["--python", "3.13", "--from", "msmcp==1.0.2", "msmcp"],
+        args: SERVER_ARGS,
         env: { MSMCP_ALLOWED_ROOT: "/absolute/path/to/ms-data" },
       },
     },
@@ -35,7 +42,7 @@ const zedSnippet = JSON.stringify(
     context_servers: {
       msmcp: {
         command: "uvx",
-        args: ["--python", "3.13", "--from", "msmcp==1.0.2", "msmcp"],
+        args: SERVER_ARGS,
         env: { MSMCP_ALLOWED_ROOT: "/absolute/path/to/ms-data" },
       },
     },
@@ -147,22 +154,24 @@ const envVars = [
 const reproducibleExamples = [
   {
     title: "Synthetic caffeine search",
-    href: `${REPO}/tree/1.0.2/examples`,
+    href: githubTree("examples"),
     note: "Committed MGF/MSP demo files; mechanics only, not an identification.",
   },
   {
     title: "Glucose isotope envelope",
-    href: `${REPO}/blob/1.0.2/SCIENTIFIC_VALIDATION.md#4-capability-2--exact-mass-and-isotope-calculations`,
+    href: githubBlob(
+      "SCIENTIFIC_VALIDATION.md#4-capability-2--exact-mass-and-isotope-calculations",
+    ),
     note: "Independent reference values and scope for the exact-mass calculation.",
   },
   {
     title: "Similarity validation reproduction",
-    href: `${REPO}/blob/1.0.2/VALIDATION_SIMILARITY.md#reproduction`,
+    href: githubBlob("VALIDATION_SIMILARITY.md#reproduction"),
     note: "Pinned MassBank/matchms experiment; partial validation, not calibrated confidence.",
   },
 ];
 
-/* The tool surface, as the 1.0.2 server advertises it: fifteen registrations
+/* The tool surface, as the released server advertises it: fifteen registrations
    across src/msmcp/tools/*.py. Every call below uses the released argument
    names; descriptions stay within what the corresponding tool returns. */
 const toolGuide = [
@@ -347,41 +356,41 @@ const toolGuide = [
 
 const docs = [
   {
-    label: "PyPI package 1.0.2",
-    href: "https://pypi.org/project/msmcp/1.0.2/",
-    note: "published distribution · Python 3.13+",
+    label: `PyPI package ${RELEASE.version}`,
+    href: PYPI_RELEASE_URL,
+    note: `published distribution · Python ${RELEASE.python}+`,
   },
   {
-    label: "GitHub release 1.0.2",
-    href: `${REPO}/releases/tag/1.0.2`,
+    label: `GitHub release ${RELEASE.version}`,
+    href: RELEASE_NOTES_URL,
     note: "release notes and tagged source",
   },
   {
     label: "Scientific validation status",
-    href: `${REPO}/blob/1.0.2/SCIENTIFIC_VALIDATION.md`,
+    href: githubBlob("SCIENTIFIC_VALIDATION.md"),
     note: "what is, and is not, independently validated",
   },
   {
     label: "Architecture and security",
-    href: `${REPO}/blob/1.0.2/ARCHITECTURE.md`,
+    href: githubBlob("ARCHITECTURE.md"),
     note: "boundaries, transport and limitations",
   },
   {
     label: "Configuration reference",
-    href: `${REPO}/blob/1.0.2/README.md#configuration-reference`,
+    href: githubBlob("README.md#configuration-reference"),
     note: "environment variables and local file access",
   },
   {
     label: "Chromatograms schema",
-    href: `${REPO}/blob/1.0.2/docs/chromatograms.md`,
+    href: githubBlob("docs/chromatograms.md"),
     note: "structuredContent 1.0, TIC/BPC/XIC rules and bounds",
   },
   {
     label: "Similarity validation",
-    href: `${REPO}/blob/1.0.2/VALIDATION_SIMILARITY.md`,
+    href: githubBlob("VALIDATION_SIMILARITY.md"),
     note: "bounded independent comparison; status PARTIAL",
   },
-  { label: "Changelog", href: `${REPO}/blob/1.0.2/CHANGELOG.md`, note: "release history" },
+  { label: "Changelog", href: githubBlob("CHANGELOG.md"), note: "release history" },
   { label: "Questions & bug reports", href: `${REPO}/issues`, note: "GitHub Issues" },
 ];
 ---
@@ -450,7 +459,7 @@ const docs = [
             <div class="terminal-bar"><span class="terminal-title">shell</span></div>
             <pre
               class="mono-block p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-              aria-label="Install commands"><code>{installSnippet}</code></pre>
+              aria-label="Install commands"><code>{SERVER_COMMAND}</code></pre>
           </div>
         </div>
         <ReferenceFlow />
@@ -464,7 +473,7 @@ const docs = [
       =================================================================== */
   }
   <section id="example" class="shell scroll-mt-24 pb-16 md:pb-24">
-    <p class="eyebrow">01 · Reproducible demo · release 1.0.2</p>
+    <p class="eyebrow">01 · Reproducible demo · release {RELEASE.version}</p>
     <h2 class="mt-3 section-heading">A synthetic library search, not a chemical finding.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
       The release includes a small caffeine MGF query and an MSP library. Put both files under the
@@ -475,7 +484,7 @@ const docs = [
 
     <div class="mt-8 overflow-hidden card">
       <div class="border-b border-line-soft px-5 py-3 text-note text-ink-mute">
-        synthetic fixture · MSMCP 1.0.2 · stdio
+        synthetic fixture · MSMCP {RELEASE.version} · stdio
       </div>
       <div class="p-5">
         <div class="space-y-4">
@@ -548,9 +557,9 @@ const docs = [
       <div class="border-t border-line-soft px-5 py-4 text-note leading-relaxed text-ink-mute">
         Reproduce with the <a
           class="prose-link"
-          href={`${REPO}/tree/1.0.2/examples`}
+          href={githubTree("examples")}
           target="_blank"
-          rel="noopener">release 1.0.2 example files</a
+          rel="noopener">release {RELEASE.version} example files</a
         >. Before ranking, <code>search_library</code> refuses non-MS2 queries, applies the chosen instrument
         class's precursor tolerance, and excludes records whose polarity, charge or adduct conflicts (entries
         omitting context remain ranked as <em>unknown</em>). Production search reports
@@ -602,9 +611,7 @@ const docs = [
           to an allowed root under size caps. The host still controls the process with your
           permissions, so anyone who can drive that client can drive MSMCP; run it on a machine you
           own, never as a network service. See the{" "}
-          <a class="prose-link" href={`${REPO}/blob/1.0.2/README.md#security-notes`}
-            >security notes</a
-          >.
+          <a class="prose-link" href={githubBlob("README.md#security-notes")}>security notes</a>.
         </p>
       </article>
     </div>
@@ -618,8 +625,9 @@ const docs = [
         <ul class="mt-4 space-y-3 text-small leading-relaxed text-ink-soft">
           <li>
             <span class="font-mono text-note text-ink">15 tools</span> across inspection, chemistry, similarity,
-            chromatograms, quality control and library search. Their names match the 1.0.2 server's registered
-            tool surface.
+            chromatograms, quality control and library search. Their names match the {
+              RELEASE.version
+            } server's registered tool surface.
           </li>
           <li>
             <span class="font-mono text-note text-ink">Readers</span> for mzML (including zlib-compressed
@@ -662,7 +670,9 @@ const docs = [
           aria-label="Instrument class default tolerances"
         >
           <table class="w-full text-left text-note">
-            <caption class="sr-only">MSMCP 1.0.2 instrument class default tolerances</caption>
+            <caption class="sr-only"
+              >MSMCP {RELEASE.version} instrument class default tolerances</caption
+            >
             <thead>
               <tr class="text-note uppercase tracking-wider text-ink-mute">
                 <th scope="col" class="py-2 pr-3 font-medium">Class</th>
@@ -696,13 +706,15 @@ const docs = [
       </div>
 
       <div class="card min-w-0 p-5">
-        <h3 class="font-mono text-base font-semibold text-head">Validation status (1.0.2)</h3>
+        <h3 class="font-mono text-base font-semibold text-head">
+          Validation status ({RELEASE.version})
+        </h3>
         <p class="mt-2 text-small leading-relaxed text-ink-soft">
           Passing unit tests is not scientific validation. MSMCP separates software tests from
           independent evidence in{" "}
           <a
             class="prose-link"
-            href={`${REPO}/blob/1.0.2/SCIENTIFIC_VALIDATION.md`}
+            href={githubBlob("SCIENTIFIC_VALIDATION.md")}
             target="_blank"
             rel="noopener">SCIENTIFIC_VALIDATION.md</a
           >.
@@ -733,11 +745,13 @@ const docs = [
   }
   <section id="get-started" class="shell scroll-mt-24 pb-16 md:pb-24">
     <p class="eyebrow">03 · Get started</p>
-    <h2 class="mt-3 section-heading">Install MSMCP 1.0.2 from PyPI.</h2>
+    <h2 class="mt-3 section-heading">Install MSMCP {RELEASE.version} from PyPI.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
-      MSMCP 1.0.2 is published on PyPI and requires Python 3.13 or later. Install it in an isolated
-      environment with <a class="prose-link" href="https://docs.astral.sh/uv/">uv</a>; the command
-      below is pinned to the published version. No API key, account or hosted service is needed.
+      MSMCP {RELEASE.version} is published on PyPI and requires Python {RELEASE.python} or later. Install
+      it in an isolated environment with <a class="prose-link" href="https://docs.astral.sh/uv/"
+        >uv</a
+      >; the command below is pinned to the published version. No API key, account or hosted service
+      is needed.
     </p>
 
     <div class="mt-7 grid gap-6 lg:grid-cols-2">
@@ -750,7 +764,7 @@ const docs = [
             <div class="terminal-bar"><span class="terminal-title">shell</span></div>
             <pre
               class="mono-block p-4 text-ink"
-              tabindex="0"><code class="text-ink">{installSnippet}</code></pre>
+              tabindex="0"><code class="text-ink">{SERVER_COMMAND}</code></pre>
           </div>
           <p class="mt-3 text-small leading-relaxed text-ink-soft">
             This is the stdio server command for your MCP host. The release wheel is fetched from
@@ -763,8 +777,8 @@ const docs = [
             pip, uv tool &amp; optional extras
           </h3>
           <div class="mono-block mt-3 space-y-1 p-3.5 text-ink" tabindex="0">
-            <div><code class="text-ink">{uvToolSnippet}</code></div>
-            <div><code class="text-ink">{pipInstallSnippet}</code></div>
+            <div><code class="text-ink">{UV_TOOL_COMMAND}</code></div>
+            <div><code class="text-ink">{PIP_COMMAND}</code></div>
           </div>
           <dl class="mt-4 space-y-2.5 text-note leading-relaxed text-ink-soft">
             <div>
@@ -854,7 +868,9 @@ const docs = [
         aria-label="MSMCP environment variables"
       >
         <table class="w-full text-left text-note">
-          <caption class="sr-only">MSMCP 1.0.2 environment configuration variables</caption>
+          <caption class="sr-only"
+            >MSMCP {RELEASE.version} environment configuration variables</caption
+          >
           <thead>
             <tr class="text-note uppercase tracking-wider text-ink-mute">
               <th scope="col" class="py-2 pr-4 font-medium">Variable</th>
@@ -1001,8 +1017,8 @@ const docs = [
     <p class="eyebrow">05 · Docs &amp; links</p>
     <h2 class="mt-3 section-heading">Everything authoritative lives with the code.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
-      The package, release notes and scientific documentation are pinned to 1.0.2 so their contracts
-      stay aligned with this page.
+      The package, release notes and scientific documentation are pinned to {RELEASE.version} so their
+      contracts stay aligned with this page.
     </p>
 
     <ul class="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

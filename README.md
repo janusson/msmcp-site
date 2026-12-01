@@ -144,6 +144,7 @@ change, render the page and look at it.** It was checked in headless Chromium at
 │   │   ├── ReferenceFlow.astro   # the data-reference mechanism, drawn
 │   │   ├── SiteFooter.astro
 │   │   └── SiteHeader.astro
+│   ├── data/release.mjs          # the pinned release: version, commands, documentation URLs
 │   ├── layouts/BaseLayout.astro  # head, meta/OG, skip link, header, footer
 │   ├── pages/index.astro         # the whole page
 │   └── styles/global.css         # @theme tokens + a handful of primitives
@@ -263,10 +264,11 @@ changes:
 
 | Content                                | Lives in                                                                     | Re-check when                                                                             |
 | -------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| The documented release                 | `src/data/release.mjs` — `RELEASE.version`; everything else derives from it  | A new MSMCP version is published: bump it, then `make all`.                               |
 | The synthetic caffeine example         | `src/pages/index.astro` — `#example` section                                 | `examples/` fixtures or `search_library` report formatting changes in the tagged release. |
 | The isotope envelope                   | `src/components/IsotopeFigure.astro` — the `peaks` array                     | `annotate_isotopes` maths changes. Re-run the tool and paste its output.                  |
 | The tool list                          | `src/pages/index.astro` — `toolGuide`; guarded by `scripts/verify-build.mjs` | A tool is added, renamed or removed in `src/msmcp/tools/`.                                |
-| Install commands                       | `src/pages/index.astro` — `installSnippet`, `claudeSnippet`, `zedSnippet`    | The distribution story changes (PyPI version, extras, client schema).                     |
+| Install commands                       | `src/data/release.mjs` — `SERVER_COMMAND`, `PIP_COMMAND`, `UV_TOOL_COMMAND`  | The distribution story changes (extras, client schema).                                   |
 | Instrument classes & env configuration | `src/pages/index.astro` — `instrumentClasses`, `envVars`                     | Defaults in `src/msmcp/instruments.py` or `README.md` change.                             |
 | Document links                         | `src/pages/index.astro` — `docs`                                             | A file is renamed or moved in the MSMCP repository.                                       |
 

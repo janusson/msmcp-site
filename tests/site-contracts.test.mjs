@@ -6,7 +6,6 @@ import { describe, it } from "node:test";
 import {
   CANONICAL_ORIGIN,
   ENV_VARS,
-  INSTALL_COMMAND,
   INSTRUMENT_CLASSES,
   MAJOR_SECTIONS,
   TOOLS,
@@ -15,6 +14,14 @@ import {
   extractLocalAssetPaths,
 } from "../scripts/verify-build.mjs";
 import { extractExternalUrls } from "../scripts/check-links.mjs";
+import {
+  PYPI_RELEASE_URL,
+  RELEASE_NOTES_URL,
+  SERVER_ARGS,
+  SERVER_COMMAND,
+  githubBlob,
+  githubTree,
+} from "../src/data/release.mjs";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -25,14 +32,14 @@ function buildValidHtmlFixture() {
   const exampleCards = [1, 2, 3]
     .map(
       (n) =>
-        `<li data-example="${n}"><a href="https://github.com/janusson/MSMCP/tree/1.0.2/examples" target="_blank" rel="noopener">Example ${n}</a></li>`,
+        `<li data-example="${n}"><a href="${githubTree("examples")}" target="_blank" rel="noopener">Example ${n}</a></li>`,
     )
     .join("");
   const zedConfig = JSON.stringify({
     context_servers: {
       msmcp: {
         command: "uvx",
-        args: ["--python", "3.13", "--from", "msmcp==1.0.2", "msmcp"],
+        args: SERVER_ARGS,
         env: { MSMCP_ALLOWED_ROOT: "/absolute/path/to/ms-data" },
       },
     },
@@ -41,7 +48,7 @@ function buildValidHtmlFixture() {
     mcpServers: {
       msmcp: {
         command: "uvx",
-        args: ["--python", "3.13", "--from", "msmcp==1.0.2", "msmcp"],
+        args: SERVER_ARGS,
         env: { MSMCP_ALLOWED_ROOT: "/absolute/path/to/ms-data" },
       },
     },
@@ -72,7 +79,7 @@ function buildValidHtmlFixture() {
       <section id="top">
         <h1>Ask your AI assistant about your mass spectrometry data.</h1>
         <p>Claude or any MCP host via Model Context Protocol across 15 tools.</p>
-        <pre class="mono-block" tabindex="0"><code>${INSTALL_COMMAND}</code></pre>
+        <pre class="mono-block" tabindex="0"><code>${SERVER_COMMAND}</code></pre>
       </section>
       <section id="example">
         <h2>Example</h2>
@@ -98,11 +105,11 @@ function buildValidHtmlFixture() {
       <section id="docs">
         <h2>Docs</h2>
         <ul>
-          <li><a href="https://pypi.org/project/msmcp/1.0.2/" target="_blank" rel="noopener">PyPI</a></li>
-          <li><a href="https://github.com/janusson/MSMCP/releases/tag/1.0.2" target="_blank" rel="noopener">Release</a></li>
-          <li><a href="https://github.com/janusson/MSMCP/blob/1.0.2/SCIENTIFIC_VALIDATION.md#4-capability-2" target="_blank" rel="noopener">Validation</a></li>
-          <li><a href="https://github.com/janusson/MSMCP/blob/1.0.2/docs/chromatograms.md" target="_blank" rel="noopener">Chromatograms</a></li>
-          <li><a href="https://github.com/janusson/MSMCP/blob/1.0.2/VALIDATION_SIMILARITY.md#reproduction" target="_blank" rel="noopener">Similarity</a></li>
+          <li><a href="${PYPI_RELEASE_URL}" target="_blank" rel="noopener">PyPI</a></li>
+          <li><a href="${RELEASE_NOTES_URL}" target="_blank" rel="noopener">Release</a></li>
+          <li><a href="${githubBlob("SCIENTIFIC_VALIDATION.md")}#4-capability-2" target="_blank" rel="noopener">Validation</a></li>
+          <li><a href="${githubBlob("docs/chromatograms.md")}" target="_blank" rel="noopener">Chromatograms</a></li>
+          <li><a href="${githubBlob("VALIDATION_SIMILARITY.md")}#reproduction" target="_blank" rel="noopener">Similarity</a></li>
           ${exampleCards}
         </ul>
       </section>
@@ -131,7 +138,7 @@ describe("analyzeHtml security & contract regressions", () => {
     "https://github.com/janusson/MSMCP/issues",
     "https://github.com/janusson/MSMCP/blob/main/LICENSE#license",
     "https://pypi.org/project/msmcp",
-    "https://pypi.org/project/msmcp/1.0.2/?source=site#files",
+    `${PYPI_RELEASE_URL}?source=site#files`,
     "https://docs.astral.sh",
     "https://docs.astral.sh/uv/guides/",
     "https://fonts.googleapis.com/css2?family=Inter&display=swap",
@@ -322,10 +329,8 @@ describe("extractLocalAssetPaths and analyzeDist", () => {
 describe("extractExternalUrls", () => {
   it("strips fragments, includes Google Fonts stylesheet, and deduplicates URLs", () => {
     const urls = extractExternalUrls(buildValidHtmlFixture());
-    assert.ok(urls.includes("https://pypi.org/project/msmcp/1.0.2/"));
-    assert.ok(
-      urls.includes("https://github.com/janusson/MSMCP/blob/1.0.2/SCIENTIFIC_VALIDATION.md"),
-    );
+    assert.ok(urls.includes(PYPI_RELEASE_URL));
+    assert.ok(urls.includes(githubBlob("SCIENTIFIC_VALIDATION.md")));
     assert.ok(urls.every((u) => !u.includes("#")));
   });
 });

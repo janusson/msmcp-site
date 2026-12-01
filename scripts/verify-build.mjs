@@ -11,12 +11,20 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  PYPI_RELEASE_URL,
+  RELEASE,
+  RELEASE_NOTES_URL,
+  SERVER_ARGS,
+  SERVER_COMMAND,
+  githubBlob,
+  githubTree,
+} from "../src/data/release.mjs";
 
-export const INSTALL_COMMAND = "uvx --python 3.13 --from msmcp==1.0.2 msmcp";
 export const CANONICAL_ORIGIN = "https://msmcp.dev";
 export const MAX_HTML_BYTES = 120 * 1024;
 
-/** The fifteen tools registered by the MSMCP 1.0.2 release. */
+/** The fifteen tools registered by the released server. */
 export const TOOLS = [
   "ping",
   "load_mzml_summary",
@@ -232,19 +240,22 @@ export function analyzeHtml(html) {
     /Claude/.test(html) && /MCP host/.test(html) && /Model Context Protocol/.test(html),
     "the first screen must name an AI client, not only tool categories",
   );
-  check("documented tool count matches the 1.0.2 tool surface", html.includes("15 tools"));
+  check(
+    `documented tool count matches the ${RELEASE.version} tool surface`,
+    html.includes("15 tools"),
+  );
   check(
     "pinned PyPI quickstart is present and source cloning is not required",
-    html.includes(INSTALL_COMMAND) &&
+    html.includes(SERVER_COMMAND) &&
       !/git clone https:\/\/github\.com\/janusson\/MSMCP/i.test(html),
-    "the first-screen command must install the published 1.0.2 distribution",
+    `the first-screen command must install the published ${RELEASE.version} distribution`,
   );
 
   const zedServer = parseJsonCodeBlock(html, "&quot;context_servers&quot;")?.context_servers?.msmcp;
   check(
     "Zed stdio configuration is valid JSON and uses the pinned package command",
     zedServer?.command === "uvx" &&
-      zedServer?.args?.join(" ") === "--python 3.13 --from msmcp==1.0.2 msmcp" &&
+      zedServer?.args?.join(" ") === SERVER_ARGS.join(" ") &&
       zedServer?.env?.MSMCP_ALLOWED_ROOT === "/absolute/path/to/ms-data",
   );
 
@@ -252,7 +263,7 @@ export function analyzeHtml(html) {
   check(
     "Standard mcpServers configuration is valid JSON and uses the pinned package command",
     mcpServer?.command === "uvx" &&
-      mcpServer?.args?.join(" ") === "--python 3.13 --from msmcp==1.0.2 msmcp" &&
+      mcpServer?.args?.join(" ") === SERVER_ARGS.join(" ") &&
       mcpServer?.env?.MSMCP_ALLOWED_ROOT === "/absolute/path/to/ms-data",
   );
 
@@ -284,7 +295,7 @@ export function analyzeHtml(html) {
     /does not report p-values, q-values or calibrated FDR/i.test(html),
   );
   check(
-    "glucose isotope output matches 1.0.2's documented precision",
+    `glucose isotope output matches ${RELEASE.version}'s documented precision`,
     html.includes("181.0668") &&
       html.includes("0.0686") &&
       html.includes("182.0680") &&
@@ -297,10 +308,10 @@ export function analyzeHtml(html) {
   );
   check(
     "PyPI release, GitHub release, validation, and chromatogram docs are linked",
-    html.includes("https://pypi.org/project/msmcp/1.0.2/") &&
-      html.includes("https://github.com/janusson/MSMCP/releases/tag/1.0.2") &&
-      html.includes("https://github.com/janusson/MSMCP/blob/1.0.2/SCIENTIFIC_VALIDATION.md") &&
-      html.includes("https://github.com/janusson/MSMCP/blob/1.0.2/docs/chromatograms.md"),
+    html.includes(PYPI_RELEASE_URL) &&
+      html.includes(RELEASE_NOTES_URL) &&
+      html.includes(githubBlob("SCIENTIFIC_VALIDATION.md")) &&
+      html.includes(githubBlob("docs/chromatograms.md")),
   );
 
   const examples = [...html.matchAll(/data-example="(\d+)"/g)].map((m) => m[1]);
@@ -308,7 +319,7 @@ export function analyzeHtml(html) {
     "three reproducible example links are documented",
     examples.length === 3 &&
       new Set(examples).size === 3 &&
-      html.includes("/tree/1.0.2/examples") &&
+      html.includes(githubTree("examples")) &&
       html.includes("SCIENTIFIC_VALIDATION.md#4-capability-2") &&
       html.includes("VALIDATION_SIMILARITY.md#reproduction"),
     `found ${examples.length} example links`,
@@ -402,7 +413,7 @@ export function analyzeHtml(html) {
   );
 
   // ---- install path on the first screen ------------------------------------
-  const runIdx = html.indexOf(INSTALL_COMMAND);
+  const runIdx = html.indexOf(SERVER_COMMAND);
   const exampleIdx = html.indexOf('id="example"');
   check(
     "the PyPI install command appears before the example section",
