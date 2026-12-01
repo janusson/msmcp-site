@@ -105,7 +105,7 @@ const ATTRIBUTE_RE = new RegExp(
 );
 
 /** Parses every start tag in `html` into its name, raw source, and attributes. */
-function parseStartTags(html) {
+export function parseStartTags(html) {
   return [...html.matchAll(START_TAG_RE)].map((tag) => {
     const attrs = new Map();
     for (const attribute of tag[2].matchAll(ATTRIBUTE_RE)) {
