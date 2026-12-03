@@ -1,0 +1,221 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Caution from "../components/Caution.astro";
+import { ENV_VARS, RELEASE, UPSTREAM_ANCHORS, UPSTREAM_DOCS } from "../data/msmcp.mjs";
+
+const title = "Security and scope";
+const description =
+  "MSMCP's local-data boundaries, runtime limits, configuration defaults, known limitations, and what is permanently out of scope.";
+
+const outline = [
+  { id: "boundary", label: "Trust boundary" },
+  { id: "data", label: "What stays local" },
+  { id: "config", label: "Configuration" },
+  { id: "limitations", label: "Known limitations" },
+  { id: "out-of-scope", label: "Out of scope" },
+];
+
+const limitations = [
+  [
+    "References and jobs are process state",
+    "Registered spectra expire after MSMCP_REFERENCE_TTL_SECONDS and search jobs do not survive a restart. A lost job is reported as failed; there is no durable executor in this release.",
+  ],
+  [
+    "MCP Tasks are not implemented",
+    "Job state is exposed through check_search_status. That is not a Tasks-protocol implementation, even when a job snapshot looks like one.",
+  ],
+  [
+    "Readers are narrow by design",
+    "mzML/MGF are parsed by MSMCP itself. imzML needs the optional imaging extra. Vendor formats are refused with conversion guidance, and MS-Numpress arrays need pynumpress.",
+  ],
+  [
+    "Embedding models are optional and asymmetric",
+    "DreaMS runs real inference when installed from source. LSM-MS2 awaits public weights and needs a checkpoint you supply. Neither is required for the core server.",
+  ],
+  [
+    "Large imaging acquisitions are bounded elsewhere",
+    "The optional imaging backend materialises one placeholder per pixel, so very large images are limited by that library's behaviour rather than by MSMCP.",
+  ],
+  [
+    "Provenance digests have a budget",
+    "Tools that use the shared helper skip the digest above 64 MiB and report it as absent. extract_chromatograms instead requires a digest within the configured file-size budget.",
+  ],
+];
+---
+
+<BaseLayout title={title} description={description} outline={outline}>
+  <section id="boundary" class="shell pt-12 pb-10">
+    <p class="eyebrow">Security</p>
+    <h1 class="mt-3 section-heading">A local, single-user server with a filesystem boundary.</h1>
+    <p class="mt-4 page-intro">
+      MSMCP is spawned by your MCP host as a child process with your credentials. It is not a
+      service, it authenticates nobody, and it has no network surface. The boundary that matters is
+      the allowed root — plus the fact that anyone who can drive the host can drive the server.
+    </p>
+
+    <div class="mt-6 grid gap-4 md:grid-cols-2">
+      <Caution id="local" label="Deployment boundary" />
+      <div class="callout">
+        <span class="callout-label">Trust boundary</span>
+        <p class="text-small leading-relaxed text-ink">
+          Run MSMCP only on a machine you own. Anyone who can drive the MCP client can drive the
+          server, so the host's permissions are the real access control.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="data" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">01 · Local data</p>
+    <h2 class="mt-3 section-heading">What leaves the machine: nothing on MSMCP's side.</h2>
+    <div class="max-w-3xl space-y-4 text-small leading-relaxed text-ink-soft">
+      <p>
+        The server makes no network calls of its own, stores no credentials, and requires no API
+        key. Files are opened read-only. Search libraries are read through the same policy as
+        acquisitions, and MSMCP never writes to a library file.
+      </p>
+      <p>
+        The honest caveat is the host. Whatever your MCP client sends to its model provider —
+        including any text a tool returned — is governed by that client's terms, not by MSMCP. Keep
+        peak arrays server-side by working with references, and keep proprietary acquisitions out of
+        conversations whose transcript leaves your organisation.
+      </p>
+      <p>
+        Access failures are reported distinctly rather than as one generic error: an escaping or
+        unreadable path, a malformed file, an unsupported format and a missing optional decoder are
+        separate conditions.
+      </p>
+    </div>
+
+    <div class="mt-6 grid gap-4 md:grid-cols-3">
+      <div class="card min-w-0 p-4">
+        <p class="font-mono text-note text-head">Allowed root</p>
+        <p class="mt-1 text-note leading-relaxed text-ink-soft">
+          Every file-reading tool, including library paths, is confined to one subtree. Symlinks
+          that resolve outside it are rejected.
+        </p>
+      </div>
+      <div class="card min-w-0 p-4">
+        <p class="font-mono text-note text-head">Size and spectrum caps</p>
+        <p class="mt-1 text-note leading-relaxed text-ink-soft">
+          Per-file bytes are capped on inflated content, and per-request spectrum counts are capped
+          per tool. A refusal returns no partial evidence.
+        </p>
+      </div>
+      <div class="card min-w-0 p-4">
+        <p class="font-mono text-note text-head">Bounded references</p>
+        <p class="mt-1 text-note leading-relaxed text-ink-soft">
+          New registrations are refused at the limit; data someone still holds is never evicted.
+          Tokens are random, opaque and namespaced.
+        </p>
+      </div>
+    </div>
+
+    <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
+      Upstream detail:{" "}
+      <a class="prose-link" href={UPSTREAM_ANCHORS.securityNotes} target="_blank" rel="noopener">
+        security notes
+      </a>{" "}
+      ·{" "}
+      <a class="prose-link" href={UPSTREAM_DOCS.architecture} target="_blank" rel="noopener">
+        ARCHITECTURE.md
+      </a>.
+    </p>
+  </section>
+
+  <section id="config" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">02 · Configuration</p>
+    <h2 class="mt-3 section-heading">Runtime limits and their defaults.</h2>
+    <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
+      Every limit has a conservative default; set these in the host's <code>env</code> block when you
+      need to change one. The instrument-class thresholds are deliberately not environment variables:
+      they are a per-call argument, so the assumption travels with the result rather than with the server
+      process.
+    </p>
+
+    <div
+      class="table-scroll mt-6"
+      tabindex="0"
+      role="region"
+      aria-label="MSMCP environment variables"
+    >
+      <table class="data-table">
+        <caption>Environment configuration at MSMCP {RELEASE.version}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Variable</th>
+            <th scope="col">Default</th>
+            <th scope="col">Effect</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            ENV_VARS.map((entry) => (
+              <tr data-env-var={entry.name}>
+                <th scope="row" class="whitespace-nowrap font-mono text-note text-head">
+                  {entry.name}
+                </th>
+                <td class="whitespace-nowrap font-mono text-note text-accent-ink">
+                  {entry.defaultVal}
+                </td>
+                <td class="text-note leading-relaxed text-ink-soft">{entry.effect}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="mt-4 max-w-3xl text-small leading-relaxed text-ink-soft">
+      <code>extract_chromatograms</code> has its own per-call ceiling of 10,000 source spectra, separate
+      from <code>MSMCP_MAX_SPECTRA</code>. Configuration reference:{" "}
+      <a class="prose-link" href={UPSTREAM_ANCHORS.configuration} target="_blank" rel="noopener">
+        upstream README
+      </a>.
+    </p>
+  </section>
+
+  <section id="limitations" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">03 · Limitations</p>
+    <h2 class="mt-3 section-heading">Known limits of this release.</h2>
+
+    <dl class="mt-6 grid gap-4 md:grid-cols-2">
+      {
+        limitations.map(([term, detail]) => (
+          <div class="card min-w-0 p-4">
+            <dt class="text-small font-semibold text-head">{term}</dt>
+            <dd class="mt-1 text-note leading-relaxed text-ink-soft">{detail}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
+      The authoritative, complete list lives with the code:{" "}
+      <a class="prose-link" href={UPSTREAM_ANCHORS.limitations} target="_blank" rel="noopener">
+        Known limitations &amp; roadmap
+      </a>.
+    </p>
+  </section>
+
+  <section id="out-of-scope" class="shell scroll-mt-24 pb-16 md:pb-24">
+    <p class="eyebrow">04 · Out of scope</p>
+    <h2 class="mt-3 section-heading">Things MSMCP will not do, by design.</h2>
+    <div class="max-w-3xl space-y-4 text-small leading-relaxed text-ink-soft">
+      <p>
+        Direct instrument control, actuation and the safety interlock layer that must precede them
+        belong to a different project. The MCP application layer must never be the only barrier
+        between a model and physical hardware, so there is no instrument-control code here and none
+        is planned.
+      </p>
+      <p>
+        Remote database adapters, hosted analysis, accounts and telemetry are also out of scope:
+        MSMCP is built for onsite, offline use.
+      </p>
+    </div>
+
+    <div class="mt-5">
+      <Caution id="hardware" label="Permanent scope" />
+    </div>
+  </section>
+</BaseLayout>

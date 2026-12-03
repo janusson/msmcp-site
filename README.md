@@ -1,55 +1,239 @@
 # msmcp-site
 
-Source for the [MSMCP](https://github.com/janusson/MSMCP) project site — a single
-landing page for the Model Context Protocol server for computational mass
-spectrometry.
+Source for the [MSMCP](https://github.com/janusson/MSMCP) project site — a static,
+no-JavaScript documentation site about a local Model Context Protocol server for
+computational mass spectrometry.
 
-MSMCP puts your own mass spectrometry data in front of an AI client: it is an
-open-source MCP server that lets Claude, Zed or any other MCP host read your
-mzML, MGF and imzML files and work on them with real chemistry — precursor and
-isotope calculations, MS/MS library matching, QC.
+**Live at:** https://msmcp.dev — deployed from this repository to GitHub Pages.
 
-The site's job is narrow: inside thirty seconds, a mass spectrometrist or a
-scientific-software developer should understand what MSMCP does, see a real
-workflow, and find a working path to installation. It is one page — not a docs
-portal, not a blog, and not a marketing site.
+The site documents **MSMCP 1.0.2** (tagged 2026-11-08, commit `4aa0520`). It exists
+to answer, for an analytical chemist who understands LC-MS/MS but not MCP
+internals:
 
-**Live at:** https://msmcp.dev — deployed from this repository to GitHub Pages
-(see [Deployment](#deployment))
+1. what MSMCP can do today;
+2. which acquisition and library formats it reads;
+3. how to install it and connect a host safely;
+4. how a real analytical workflow runs;
+5. which parameters and assumptions control each calculation;
+6. how to interpret the output;
+7. what is validated, partially validated, or not validated;
+8. what MSMCP does **not** establish.
 
-## Project status — 2026-11-17
+Everything scientific on the site is a value the pinned release printed or a
+document it ships. Nothing is benchmarked, estimated, or invented.
 
-**Completed development (maintenance mode):** The live site presents MSMCP `1.0.2`
-and its 15 tools (`bd18245` / [deploy run 44147563916](https://github.com/janusson/msmcp-site/actions/runs/44147563916),
-passing Gate, Build, Deploy, and 36 post-build checks). Reproducible offline
-scientific examples and their smoke test were migrated upstream to
-[`janusson/MSMCP#105`](https://github.com/janusson/MSMCP/pull/105) (`0aedae4`),
-and the superseded `codex/scientific-examples` branch was removed.
+## Routes
 
-**Ongoing dependency maintenance:** [`.github/dependabot.yml`](.github/dependabot.yml)
-and [`.github/workflows/weekly-maintenance.yml`](.github/workflows/weekly-maintenance.yml)
-run weekly checks (`astro@7.4.12` via `#15`, `@tailwindcss/vite@4.3.5` via `#17`,
-`tailwindcss@4.3.5` via `#13`). [Issue #12](https://github.com/janusson/msmcp-site/issues/12)
-remains open tracking upstream `picomatch` advisory
-[`GHSA-fc5q-39xc-vjpf`](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
-(no patched release available; 12 build/dev dependency findings under
-`astro@7.4.12`, zero runtime exposure on the static site). Incompatible major
-Dependabot PRs `#14` (`prettier-plugin-astro 1.1.2`) and `#16` (`typescript 7.0.2`)
-remain unmerged on account of failing Gate checks.
+| Route              | Page           | Primary content                                                                                            |
+| ------------------ | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `/`                | Overview       | Product statement, analytical task categories, boundaries, validation strip, install command               |
+| `/workflows/`      | Workflows      | Investigating an unknown feature; run-level triage; the synthetic worked example                           |
+| `/get-started/`    | Get started    | Pinned install, allowed root, health check, client configuration, extras, troubleshooting                  |
+| `/tools/`          | Tools          | Ten task-oriented guides, then the complete reference for all 15 registered tools                          |
+| `/inputs/`         | Inputs         | Compatibility matrices, library formats, missing-metadata rules, supported vs validated                    |
+| `/interpretation/` | Interpretation | The chain from measurement to unsupported inference; mass error, isotopes, cosine, ranking, identification |
+| `/validation/`     | Validation     | Status vocabulary, capability matrix, per-status evidence and limitations                                  |
+| `/security/`       | Security       | Trust boundary, local data, configuration defaults, limitations, permanent out-of-scope                    |
 
----
+The route table lives in `src/data/msmcp.mjs` (`ROUTES`). The header, footer,
+landing-page route grid, `sitemap.xml` and the build verifier all derive from it,
+so adding a route means adding one entry and one page.
 
-## Stack
+### Why routes rather than one page
 
-| Piece     | Choice                                     | Why                                                                                                                                                                             |
-| --------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework | **Astro 7** (static output)                | The same framework as the personal site, so the toolchain, conventions and deployment shape are already familiar. Static output means no runtime, no server, no database.       |
-| Styling   | **Tailwind CSS 4** via `@tailwindcss/vite` | Tokens live in `src/styles/global.css` under `@theme`, exactly as on the personal site.                                                                                         |
-| Fonts     | Inter + Source Code Pro (Google Fonts CDN) | Inter for prose; Source Code Pro carries a real 600 for the mono labels, where JetBrains Mono shipped 400/500 and the browser synthesised the bold. `preconnect` on both hosts. |
-| Scripts   | None                                       | No client-side JavaScript is shipped. The mobile layout wraps instead of hiding behind a drawer, and the figures are CSS positioned from data.                                  |
+The previous site was a single long page. Once the content had to cover two
+workflows, ten task guides, a compatibility matrix, a validation matrix, a
+configuration reference and a full tool reference, a single document became the
+wrong shape: it mixed reference material into the landing narrative and pushed
+against the document-size contract. Focused routes keep the landing page to a
+thirty-second answer and let each reference page carry its own outline.
 
-Nothing else. No analytics, no trackers, no cookie banner, no newsletter, no
-backend, no contact form, no separate documentation engine.
+### Why no site search
+
+Eight routes with per-page outlines, a persistent header and inline cross-links
+are navigable without search. A static search would need either a client-side
+index (this site ships zero JavaScript by contract) or a third-party service
+(no third parties, no telemetry). The decision is therefore: no search. If the
+site ever grows past roughly a dozen routes, revisit it with a pre-built static
+index — not with a runtime dependency.
+
+### Why no structured data (JSON-LD)
+
+JSON-LD requires a `<script>` element, and the build contract forbids every
+script element to keep the zero-JavaScript guarantee verifiable. The metadata
+that actually matters for this site — canonical URL, title, description, Open
+Graph and Twitter cards — is in `<head>` on every route.
+
+## Single source of truth
+
+`src/data/msmcp.mjs` is the only place the following are written down:
+
+- release version, Python floor, repository, tagged commit, PyPI and GitHub URLs;
+- the three install commands and the two client configurations' arguments;
+- the registered tool inventory, with inputs, outputs, file/reference/state
+  behaviour, limits and caveats;
+- acquisition and library format matrices, including SQLite and the synthetic
+  fallback;
+- instrument-class defaults, the 14 canonical adducts, environment variables and
+  their defaults;
+- validation capabilities, statuses, evidence classes and limitations;
+- the captured scientific values and fixture digests;
+- the route table;
+- the caution texts and which pages must carry them.
+
+Pages import these values. They do not re-type them.
+
+## How the claims are checked
+
+Three layers, deliberately separate:
+
+| Layer                      | Command                           | Proves                                                                                                                                                                                                                                                                                                                                                                                          | Needs network |
+| -------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Unit and invariant tests   | `make unit-test`                  | Helpers, parsing, palette contrast, data-module invariants, lockfile/Node pins                                                                                                                                                                                                                                                                                                                  | No            |
+| Build contracts            | `make verify` (inside `make all`) | Every route built; one entry per registered tool; tolerance, default, adduct, format and validation cells match the data module; cautions present; captured values and digests unchanged; every release string is the pinned version; internal routes and anchors resolve; no scripts, no insecure or untrusted links, no local absolute paths; sitemap lists exactly the routes; zero JS files | No            |
+| Upstream drift check       | `make check-upstream`             | The data module still matches the pinned tag's `pyproject.toml`, tool registrations, `instruments.py`, adduct table, README configuration table, library suffixes, pinned documents and PyPI metadata                                                                                                                                                                                           | Yes           |
+| Live link and anchor check | `make check-links`                | Every external HTTPS URL resolves, and every `blob/<ref>/*.md#heading` link names a heading that still exists at that tag                                                                                                                                                                                                                                                                       | Yes           |
+
+`make all` runs the first two. The networked checks are opt-in locally and run in
+the weekly maintenance workflow, because the CI gate stays deterministic and
+offline.
+
+### What is machine-checked, and what still needs a human
+
+Machine-checked:
+
+- release metadata and every printed version string;
+- the registered tool inventory and that every tool entry carries a call;
+- instrument-class tolerances, environment defaults and the adduct list,
+  compared cell by cell against the data module — and, by `check-upstream`,
+  against the release itself;
+- format matrices and validation statuses;
+- the exact captured scientific values and the two fixture digests;
+- the required caution sentences on the pages that need them;
+- route/anchor integrity, security hygiene, accessibility structure, sitemap,
+  robots and asset existence;
+- palette contrast ratios (WCAG AA, both themes) from the CSS tokens.
+
+Manual review:
+
+- whether a page reads well, and whether the hierarchy reflects analytical
+  importance;
+- whether a claim is _supported_ — the verifier proves a value is unchanged, not
+  that the sentence around it is honest;
+- rendered layout at each viewport, horizontal overflow, table readability,
+  print output;
+- whether new upstream documentation changes the meaning of a pinned link.
+
+**Cardinal rule for edits:** every number and every code block on the site must be
+something the software actually printed or a file that actually exists. If a claim
+cannot be reproduced, it comes off the site rather than being softened.
+
+## Claim and source reconciliation
+
+Where the site's claims come from, and the upstream inconsistencies resolved
+during this work:
+
+| Claim on the site                                    | Source                                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Version, Python floor, extras                        | `pyproject.toml` at tag `1.0.2`                                                                              |
+| Published on PyPI as 1.0.2                           | `https://pypi.org/pypi/msmcp/json` (checked by `check-upstream`)                                             |
+| Tool names, arguments, defaults, limits              | `src/msmcp/tools/*.py` at `1.0.2`                                                                            |
+| Instrument-class tolerances                          | `src/msmcp/instruments.py`                                                                                   |
+| 14 canonical adducts                                 | `src/msmcp/tools/chem.py` (`_ADDUCT_DB`)                                                                     |
+| Environment variables and defaults                   | `README.md` configuration table, cross-checked against `security.py`, `state/store.py`, `models/backends.py` |
+| Acquisition formats                                  | `src/msmcp/ingest.py`, `massflow_io.py`, README input-format table                                           |
+| Library formats                                      | `src/msmcp/library.py` (`MSP_SUFFIXES`, `MGF_SUFFIXES`, `SQLITE_SUFFIXES`), `docs/sqlite_schema.md`          |
+| Context gating and synthetic fallback                | `CHANGELOG.md`, `tools/search.py`, `VALIDATION_SIGNIFICANCE.md`                                              |
+| Validation statuses, scopes, limitations             | `SCIENTIFIC_VALIDATION.md` §2–§7                                                                             |
+| Similarity numbers (ρ = 0.9995, top-1 = 0.7360)      | `VALIDATION_SIMILARITY.md`                                                                                   |
+| Chromatogram schema and bounds                       | `docs/chromatograms.md`                                                                                      |
+| Security boundaries                                  | `README.md` security notes, `ARCHITECTURE.md`                                                                |
+| Isotope, adduct, precursor, cosine and search output | Captured from the released tools; see below                                                                  |
+
+Two places where upstream prose lags its code — both resolved in favour of the
+code and recorded here so the next maintainer does not "fix" the site backwards:
+
+- The 1.0.2 `README.md` still says the project "does not currently claim a
+  published PyPI distribution", while PyPI publishes 1.0.2. The site documents the
+  published distribution because the package metadata says so.
+- The 1.0.2 README roadmap lists a local SQLite peak store as "still to come",
+  while `src/msmcp/library.py` ships a `SQLiteLibraryProvider` and
+  `docs/sqlite_schema.md` documents its schema. The site documents SQLite as a
+  supported library format, with its schema requirement, because the code reads
+  it.
+
+### Claims removed or corrected from the previous single page
+
+- The old hero said the assistant could "open" files and left the identification
+  boundary to a footnote. The landing page now states the local/stdin boundary
+  and links the "not an identification" caution directly under the task cards.
+- The old tool descriptions called `load_mzml_summary` a general acquisition
+  summary. It reads mzML only and refuses MGF; the workflow and tool pages now say
+  so, verified by running it against the shipped MGF fixture.
+- The old environment table omitted `MSMCP_LSM_MS2_CKPT` and
+  `MSMCP_LSM_MS2_ALLOW_UNSAFE`; both are documented, including the unsafe
+  checkpoint opt-in.
+- The old page placed `predict_adduct_offset`'s 14-adduct list inside a collapsed
+  detail, where it drifted silently. It is now an asserted list.
+- The old page described the tool surface as "15 tools, one question each" but
+  did not say which tools read files, create references or mutate state. The tool
+  reference now states it per tool.
+- The old page's `ptr:spectrum:264a5ae9…` example looked like a captured token. It
+  is now an unmistakable placeholder, because reference tokens are random per run.
+
+## Verified scientific examples
+
+Every captured value lives in `VALUES` in `src/data/msmcp.mjs` and is asserted by
+`make verify`.
+
+| Value                   | Call                                                                        | Captured                                                                       |
+| ----------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Glucose envelope        | `annotate_isotopes("C6H12O6", isotopologues=3)`                             | M 180.0634 / 1.0000, M+1 181.0668 / 0.0686, M+2 182.0680 / 0.0143              |
+| Proton adduct           | `predict_adduct_offset("[M+H]+")`                                           | +1.007276 Da, positive, charge +1                                              |
+| Passing precursor       | `validate_precursor(180.0634, 180.0628)`                                    | 3.33 ppm, PASSED, generic 5.0 ppm                                              |
+| Rejected precursor      | `validate_precursor(194.0804, 194.0831)`                                    | 13.91 ppm, REJECTED                                                            |
+| Cosine                  | three peaks against the same three plus one unmatched                       | 0.9132; 3/3 query matched; 3/4 reference utilised; ±0.020 Da                   |
+| Caffeine fixture search | `list_spectra` → `load_spectrum` → `search_library` → `check_search_status` | Caffeine 1.0000, C8H10N4O2, 195.0877; 4 records excluded by the precursor gate |
+| Fixture digests         | `sha256sum examples/caffeine_spectrum.mgf examples/caffeine_library.msp`    | `b185682e…a3f6`, `b2cbfb00…a436`                                               |
+
+### Regenerating them
+
+The two example files are synthetic fixtures shipped with the release; the values
+above are what the tools print, not analytical results.
+
+```bash
+# Fetch the pinned fixtures (outside this repository).
+git clone --depth 1 --branch 1.0.2 https://github.com/janusson/MSMCP.git /tmp/MSMCP-1.0.2
+
+# Run the same calls the pages quote, through a real stdio session.
+uv run --with "mcp[cli]>=2.2.0" python scripts/capture-examples.py \
+    --examples-dir /tmp/MSMCP-1.0.2/examples
+
+# Verify the fixture bytes match the published digests.
+shasum -a 256 /tmp/MSMCP-1.0.2/examples/caffeine_spectrum.mgf \
+               /tmp/MSMCP-1.0.2/examples/caffeine_library.msp
+```
+
+Copy any changed values into `VALUES`, then run `make all`. If a value changes
+without an intentional release bump, the build fails before the site ships.
+
+## Updating the pinned release
+
+1. Read the new tag: `pyproject.toml`, `CHANGELOG.md`, `SCIENTIFIC_VALIDATION.md`,
+   `VALIDATION_SIMILARITY.md`, `VALIDATION_SIGNIFICANCE.md`, `README.md`,
+   `docs/chromatograms.md`, the tool modules and `instruments.py`.
+2. Edit `RELEASE` in `src/data/msmcp.mjs` (version, Python floor, commit and tag
+   date). Every command, link and version string derives from it.
+3. Re-run `scripts/capture-examples.py` against the new tag and update `VALUES`.
+4. Update `TOOLS`, `INSTRUMENT_CLASSES`, `ADDUCTS`, `ENV_VARS`,
+   `ACQUISITION_FORMATS`, `LIBRARY_FORMATS` and `VALIDATION_CAPABILITIES` from the
+   new source. Update the prose on `/tools/`, `/inputs/`, `/interpretation/`,
+   `/validation/` and `/security/` where behaviour changed.
+5. Run `make check-upstream` — it fails on any remaining mismatch against the tag.
+6. Run `make all`, then `make check-links`, then review the rendered pages.
+7. Commit the release bump as one change. Never bump the version without
+   re-capturing the values, and never leave an old version string anywhere: the
+   build rejects mixed versions.
 
 ## Local development
 
@@ -58,150 +242,142 @@ Requires Node 22.12+ (`.node-version` and CI use 24).
 ```bash
 make deps          # npm install, stamped so it only runs when package files change
 make ci-deps       # clean lockfile install (npm ci), matching CI
-make dev           # Astro dev server with HMR at http://localhost:4321
+make dev           # Astro dev server at http://localhost:4321
 make build         # static build into dist/
 make preview       # serve the production build locally
 ```
 
-The offline gate, in the order CI runs it:
+Gates, in the order CI runs them:
 
 ```bash
-make check         # astro check + prettier --check + unit/contract tests — fast, no build
-make verify        # build, then assert HTML, asset, security, and a11y contracts
+make check         # astro check + prettier --check + unit/contract tests (fast, no build)
+make verify        # build, then assert every route's HTML, assets and contracts
 make test          # unit tests + build verification
-make all           # check, then verify (deterministic offline CI gate)
+make all           # check, then verify — the deterministic offline CI gate
 ```
 
-Optional maintenance targets (dependency audit and live network checks):
+Networked maintenance targets, run by the weekly workflow and by hand when
+updating the release:
 
 ```bash
-make deps-sync     # verify package-lock.json satisfies package.json (offline)
-make audit         # run npm security audit (exits non-zero on findings)
-make outdated      # list outdated direct/transitive npm packages
-make check-links   # verify external HTTPS links in built HTML resolve (networked)
+make deps-sync       # verify package-lock.json satisfies package.json (offline)
+make audit           # npm audit; classifies any advisories instead of hiding them
+make outdated        # list outdated npm packages
+make check-links     # every external URL and pinned documentation anchor
+make check-upstream  # site data still matches the pinned MSMCP release
+make check-render    # every route in headless Chromium (needs `make preview` in another shell)
 ```
 
-`tests/site-contracts.test.mjs` uses Node's built-in test runner (`node --test`) to
-exercise security/regression cases and lockfile/config invariants without needing a
-prior build, while `scripts/verify-build.mjs` verifies the built `dist/` output
-directly:
+### Reviewing the finished site locally
 
-- zero `<script>` tags, zero JavaScript bundles in `dist/`, no inline `on*=` handlers,
-  and no `javascript:` / `vbscript:` / `data:text/html` URIs;
-- semantic landmarks (`<main id="main" tabindex="-1">` skip target, distinct `<nav>`
-  `aria-label`s), non-skipping heading levels, zero duplicate IDs, and resolvable local
-  assets (`og:image`, stylesheets, icons, `robots.txt`, `sitemap.xml`);
-- **every in-page `#anchor` resolves** — a dead nav link is the most likely
-  regression on a one-page site;
-- **every registered MSMCP tool name still appears**, and the tools reference has
-  exactly one `data-tool` row per tool with a call in it, so a renamed or added
-  tool cannot drift the page out of sync with the server;
-- the hero phrasing and the "candidates, not identifications" framing are intact;
-- no `http://` links, `target="_blank"` implies `rel="noopener"`, and no external
-  link points outside a small allowlist of trusted hosts;
-- no `undefined` / `NaN` / `[object Object]` template leaks, and the document stays
-  under 120 KB.
+```bash
+make all                    # must pass: types, formatting, unit tests, build contracts
+make build && make preview  # http://localhost:4321
+make check-links            # networked link and anchor check
+```
 
-## Layout checks (what the gate cannot catch)
+Then look at every route in a browser at 390 px, 768 px, 1024 px, 1440 px and
+1920 px wide, in both the dark and light (`prefers-color-scheme: light`) themes,
+and in print preview. The build checks cannot see layout: horizontal overflow,
+welded words inside a flex row, and a table that becomes unreadable on a phone
+are all invisible in the HTML.
 
-`make check` and `make verify` prove the HTML is sound. Neither can prove the page
-_looks_ right, and both were green while two real layout defects were live:
-
-- the document scrolled horizontally on a 390 px viewport (593 px wide) because a
-  `<pre>` inside a CSS grid item stretches the track — grid items default to
-  `min-width: auto`, so the item needs `min-w-0` for the block to scroll instead;
-- three pairs of words were welded together (`server-side:validate_precursor`,
-  `withscoring_method`, `belong inGitHub Issues`) because Astro trims whitespace
-  around an inline tag when the source breaks the line there — the fix is an
-  explicit `{" "}`.
-
-The second class is now asserted by `scripts/verify-build.mjs`, since it is
-invisible in the HTML source. The first is not, and cannot be: **after any layout
-change, render the page and look at it.** It was checked in headless Chromium at
-1440×1000 and 390×844; screenshots and the render method are recorded in
-`~/Hermes/Artifacts/msmcp-site/` (`screenshots/` and `REPORT.md`).
+`make check-render` automates the mechanical part of that review: it opens every
+route over the Chrome DevTools Protocol at five widths, emulates both colour
+schemes and print media, fails on document overflow, elements that escape the
+viewport outside a scroll container, and console errors, and writes screenshots
+to `$TMPDIR/msmcp-render` for a human to inspect. It needs a running preview
+server and a Chromium binary (`CHROME`, default
+`/Applications/Chromium.app/Contents/MacOS/Chromium`).
 
 ## Project layout
 
-```
+```text
 .
-├── astro.config.mjs          # `site` origin — the single source of the canonical URL
-├── Makefile                  # deps / dev / build / check / verify / test / all / maintenance
+├── astro.config.mjs             # `site` origin — the single source of the canonical URL
+├── Makefile                     # deps / dev / build / check / verify / test / networked checks
 ├── public/
 │   ├── favicon.svg
-│   ├── og.png                # 1200x630 link-preview card, from scripts/make-og-card.py
-│   ├── robots.txt
-│   └── sitemap.xml
+│   ├── og.png                   # 1200x630 link-preview card, from scripts/make-og-card.py
+│   └── robots.txt               # sitemap is generated from ROUTES
 ├── scripts/
-│   ├── check-links.mjs       # external HTTPS link resolver (`make check-links`)
-│   ├── make-og-card.py       # regenerates og.png by hand when the headline changes
-│   └── verify-build.mjs      # post-build HTML, asset, security, and a11y verifier
-├── tests/
-│   └── site-contracts.test.mjs # offline regression and lockfile/config tests (`node --test`)
+│   ├── capture-examples.py      # re-runs the pinned tools and prints the values the site quotes
+│   ├── check-links.mjs          # external URL + pinned documentation anchor resolver
+│   ├── check-render.mjs         # headless-Chromium overflow, theme and print audit
+│   ├── check-upstream.mjs       # drift check against the pinned MSMCP release
+│   ├── make-og-card.py          # regenerates og.png by hand when the headline changes
+│   └── verify-build.mjs         # per-route and cross-route build contracts
 ├── src/
-│   ├── components/
-│   │   ├── IsotopeFigure.astro   # glucose isotope envelope, from real tool output
-│   │   ├── ReferenceFlow.astro   # the data-reference mechanism, drawn
-│   │   ├── SiteFooter.astro
-│   │   └── SiteHeader.astro
-│   ├── layouts/BaseLayout.astro  # head, meta/OG, skip link, header, footer
-│   ├── pages/index.astro         # the whole page
-│   └── styles/global.css         # @theme tokens + a handful of primitives
-└── .github/workflows/pages.yml   # gate, then deploy to GitHub Pages
+│   ├── components/              # header, footer, caution, status badge, figures
+│   ├── data/msmcp.mjs           # THE single source of truth (see above)
+│   ├── layouts/BaseLayout.astro # head, meta/OG, skip link, header, outline, footer
+│   ├── pages/                   # the eight routes plus the generated sitemap
+│   └── styles/global.css        # @theme tokens + shared primitives
+└── tests/site-contracts.test.mjs # offline unit and invariant tests
 ```
+
+## Design and accessibility decisions
+
+- Semantic landmarks on every route: one `<h1>`, non-skipping heading order,
+  distinct `<nav>` labels, a focusable `<main>` skip target, and
+  `aria-current="page"` on the current route.
+- The current route is marked by weight and underline as well as colour, so the
+  state does not depend on colour perception.
+- Disclosure uses native `<details>`/`<summary>`, which print expanded and work
+  without JavaScript.
+- Tables are wrapped in a keyboard-reachable, horizontally scrolling region so a
+  wide matrix scrolls inside its own box instead of widening the document.
+- WCAG AA contrast in both palettes is asserted from the CSS tokens by the unit
+  tests. Code and terminal surfaces stay dark in both themes and use their own
+  foreground tokens.
+- `prefers-reduced-motion` is respected; the only motion is a short card
+  transition, removed under the preference.
+- Print styles drop navigation and outline, expand disclosures, avoid breaking
+  inside cards and tables, and append visible URLs for external links.
+- The only scientific graphic is the glucose isotope figure. It plots captured
+  tool output, labels both axes (including the ×10 zoom panel), carries a text
+  description for assistive technology, and repeats every value in a table.
+  There are no decorative spectra or invented peak plots anywhere else.
+
+## Provenance of the examples on the site
+
+- **Library search demo:** reproduces the synthetic caffeine fixtures shipped in
+  release 1.0.2 (`examples/caffeine_spectrum.mgf` against
+  `examples/caffeine_library.msp`). Because the query duplicates a library record,
+  this verifies tool mechanics only — not identification accuracy or statistical
+  significance. Production `search_library` reports no p-values, q-values or
+  calibrated FDR.
+- **Isotope envelope:** `annotate_isotopes("C6H12O6", isotopologues=3)` output,
+  matching `SCIENTIFIC_VALIDATION.md` without rounding.
+- **Cosine, adduct and precursor examples:** captured from the pinned tools with
+  the calls shown on the page.
 
 ## Deployment
 
 **Host: GitHub Pages · domain: `msmcp.dev` · DNS: Cloudflare (DNS only).**
-`.github/workflows/pages.yml` is Astro's official deployment workflow —
-`withastro/action@v6` installs, builds and uploads the site, and
-`actions/deploy-pages@v5` publishes it — with one addition: a `gate` job that
-`build` depends on. `withastro/action` installs, builds and uploads in a single
-step, so there is no seam to run a check between its build and its upload; a
-separate job is the only way a red gate can be kept from reaching Pages. Pull
-requests run the gate and the build and stop before the deploy job.
+`.github/workflows/pages.yml` is Astro's official deployment workflow
+(`withastro/action@v6`, `actions/deploy-pages@v5`) with one addition: a `gate` job
+that `build` depends on, so a failing check cannot reach Pages. Pull requests run
+the gate and the build and stop before the deploy job.
 
 The site has a build step, so Pages must publish **from GitHub Actions**, not from
-a branch: the repository holds Astro sources, `dist/` is gitignored, and a branch
-source would publish this repository's Markdown instead of the built site.
+a branch: `dist/` is gitignored, and a branch source would publish this
+repository's Markdown instead of the built site.
 
 ### Repository settings (one-time, owner action)
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 2. **Settings → Pages → Custom domain: `msmcp.dev`**, then Save.
 
-   Set this in the settings UI, **not** with a `CNAME` file. When the publishing
-   source is a custom GitHub Actions workflow, GitHub ignores any `CNAME` file and
-   the repository setting is the source of truth — which is why this repository
-   deliberately has no `public/CNAME`, and why adding one back would have no effect.
-
-Account-level domain verification for `msmcp.dev` is already complete (the
-`_github-pages-challenge-janusson` TXT record is live in the zone). That is a
-separate thing from the two settings above, and it needs nothing further.
-
-### Do not pick a starter workflow from the Pages gallery
-
-When you enable Pages, the **Source → GitHub Actions** control offers a searchable
-gallery of starter workflows. Choosing the Astro one commits `.github/workflows/astro.yml`
-to `main`: a second, competing deployment workflow that does not use
-`withastro/action`, hardcodes Node 20, runs no checks, and — before this branch is
-merged — fails immediately at "Detect package manager", because no `package.json`
-exists on `main` yet. Two workflows deploying one Pages site is a race, not
-belt-and-braces.
-
-Set **Source: GitHub Actions** and leave the gallery alone. This repository already
-has the deployment workflow, and that starter file is deliberately not present: it
-was committed on 2026-10-11 and removed by this branch.
+Set the custom domain in the settings UI, **not** with a `CNAME` file: with a
+custom GitHub Actions workflow as the publishing source, GitHub ignores any CNAME
+file and the repository setting is the source of truth. That is why this
+repository deliberately has no `public/CNAME`.
 
 ### DNS records required at Cloudflare
 
-The zone is registered with Cloudflare and served by Cloudflare's nameservers, but
 Cloudflare is **DNS only** here — GitHub Pages serves the site and GitHub's
-custom-domain certificate provides HTTPS.
-
-`msmcp.dev` is an apex domain, so it takes `A` records; an apex cannot have a
-CNAME. GitHub also publishes IPv6 addresses and recommends an `A` record alongside
-any `AAAA`.
+certificate provides HTTPS.
 
 | Type    | Name              | Value                 | Proxy    |
 | ------- | ----------------- | --------------------- | -------- |
@@ -215,90 +391,37 @@ any `AAAA`.
 | `AAAA`  | `msmcp.dev` (`@`) | `2606:50c0:8003::153` | DNS only |
 | `CNAME` | `www`             | `janusson.github.io`  | DNS only |
 
-**Every one of these must be DNS-only (grey cloud).** With Cloudflare's proxy in
-front, the certificate challenge cannot reach GitHub, so GitHub cannot issue the
-certificate for the domain, _Enforce HTTPS_ stays unavailable, and the HTTPS in
-use would be Cloudflare's rather than GitHub's. The proxy stays off.
-
-`www.msmcp.dev` then redirects to the apex automatically: GitHub creates redirects
-between the apex and the `www` variant once the records for both resolve to Pages.
-No redirect rule is needed. GitHub's documentation is explicit that `www` is the
-only subdomain that may accompany an apex domain, and that wildcard records must
-never be used.
+Every record must stay **DNS-only (grey cloud)**: with Cloudflare's proxy in
+front, the certificate challenge cannot reach GitHub and _Enforce HTTPS_ stays
+unavailable. `www.msmcp.dev` redirects to the apex once both resolve; no redirect
+rule is needed.
 
 ### HTTPS
 
 `.dev` is on the HSTS preload list, so browsers refuse plain `http://` with no
-fallback: `https://msmcp.dev` is unreachable until GitHub's certificate exists.
-GitHub issues it automatically once the records resolve; DNS changes can take up to
-24 hours. When the certificate is issued, tick **Enforce HTTPS** under
+fallback. GitHub issues the certificate automatically once the records resolve
+(DNS changes can take up to 24 hours); then tick **Enforce HTTPS** under
 Settings → Pages.
 
 ### Verify a deploy
 
 ```bash
-dig +short msmcp.dev                                     # expect the four 185.199.10x.153 addresses
-dig +short www.msmcp.dev CNAME                           # expect janusson.github.io.
-curl -sSI https://msmcp.dev | head -3                    # expect 200 once the certificate is issued
-curl -sSI https://www.msmcp.dev | head -3                # expect a redirect to the apex
+dig +short msmcp.dev                                     # the four 185.199.10x.153 addresses
+dig +short www.msmcp.dev CNAME                           # janusson.github.io.
+curl -sSI https://msmcp.dev | head -3                    # 200 once the certificate is issued
+curl -sSI https://www.msmcp.dev | head -3                # redirect to the apex
 ```
 
-The Actions run is the other check: the `Gate`, `Build` and `Deploy` jobs appear
-separately, and a failed gate means the build never ran and nothing was published.
+The Actions run is the other check: `Gate`, `Build` and `Deploy` appear
+separately, and a failed gate means nothing was published.
 
 ### Hosting history
 
-Cloudflare Pages was considered, because the domain is registered at Cloudflare, and
-rejected: this repository exists in order to host the site, so a second host for the
-same content would split the canonical URL. Cloudflare's role is DNS only — no
-Pages, Workers, server or backend. `msmcp.ericjanusson.ca` was the host proposed in
-the original brief; `msmcp.dev` is what was registered. To change the canonical
-origin, edit `site` in `astro.config.mjs` and the custom domain in
-Settings → Pages.
-
-## Maintaining the page
-
-Where the load-bearing content lives, and what has to be re-checked when MSMCP
-changes:
-
-| Content                                | Lives in                                                                     | Re-check when                                                                             |
-| -------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| The synthetic caffeine example         | `src/pages/index.astro` — `#example` section                                 | `examples/` fixtures or `search_library` report formatting changes in the tagged release. |
-| The isotope envelope                   | `src/components/IsotopeFigure.astro` — the `peaks` array                     | `annotate_isotopes` maths changes. Re-run the tool and paste its output.                  |
-| The tool list                          | `src/pages/index.astro` — `toolGuide`; guarded by `scripts/verify-build.mjs` | A tool is added, renamed or removed in `src/msmcp/tools/`.                                |
-| Install commands                       | `src/pages/index.astro` — `installSnippet`, `claudeSnippet`, `zedSnippet`    | The distribution story changes (PyPI version, extras, client schema).                     |
-| Instrument classes & env configuration | `src/pages/index.astro` — `instrumentClasses`, `envVars`                     | Defaults in `src/msmcp/instruments.py` or `README.md` change.                             |
-| Document links                         | `src/pages/index.astro` — `docs`                                             | A file is renamed or moved in the MSMCP repository.                                       |
-
-**Cardinal rule for edits:** every number and every code block on the page must be
-something the software actually printed or a file that actually exists. No
-benchmark, testimonial, adoption figure or security guarantee is invented. If a
-claim cannot be reproduced, it comes off the page rather than getting softened.
-
-## Provenance of the examples on the page
-
-- **Library search demo:** reproduces the synthetic caffeine fixture shipped in
-  release `1.0.2` (`examples/caffeine_spectrum.mgf` against
-  `examples/caffeine_library.msp`). Because the query duplicates a library record,
-  this verifies tool mechanics only — not identification accuracy or statistical
-  significance (production `search_library` does not report p-values, q-values,
-  or calibrated FDR).
-- **The isotope envelope** is `annotate_isotopes("C6H12O6", isotopologues=3)` output
-  from `1.0.2` (`M` at `180.0634`, `M+1` at `181.0668` / `0.0686`, `M+2` at
-  `182.0680` / `0.0143`), matching `SCIENTIFIC_VALIDATION.md` without rounding.
-
-## Accessibility and performance notes
-
-- Semantic landmarks (`header`, `main`, `nav`, `footer`), one `<h1>`, a skip link,
-  visible focus rings, and `<table>` markup with `<caption>`/`scope` for the hit
-  table rather than a styled div grid.
-- Figures carry `role="img"` with a full text description, so the plotted values
-  reach a screen reader.
-- Colour contrast targets WCAG AA against the dark canvas; the palette is a dark
-  sibling of the personal site's Kanagawa Dragon tokens rather than a copy.
-- No JavaScript, no web fonts beyond two families, one HTML document (~52 KB) and
-  one small CSS file. `prefers-reduced-motion` is respected (there is no animation
-  to disable, but smooth scrolling is switched off for users who ask).
+Cloudflare Pages was considered and rejected: this repository exists to host the
+site, and a second host for the same content would split the canonical URL.
+Cloudflare's role is DNS only — no Pages, Workers, server or backend. To change
+the canonical origin, edit `site` in `astro.config.mjs` and the custom domain in
+Settings → Pages; `verify-build` asserts every canonical URL against it.
 
 ---
 

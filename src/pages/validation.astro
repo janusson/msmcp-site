@@ -1,0 +1,287 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Caution from "../components/Caution.astro";
+import StatusBadge from "../components/StatusBadge.astro";
+import {
+  RELEASE,
+  UPSTREAM_ANCHORS,
+  UPSTREAM_DOCS,
+  VALIDATION_CAPABILITIES,
+  VALIDATION_STATUSES,
+} from "../data/msmcp.mjs";
+
+const title = "Validation";
+const description = `What is independently validated in MSMCP ${RELEASE.version}, what is partial, and what is not validated — each status linked to its pinned evidence.`;
+
+const outline = [
+  { id: "vocabulary", label: "Status vocabulary" },
+  { id: "matrix", label: "Capability matrix" },
+  { id: "validated", label: "What is validated" },
+  { id: "partial", label: "What is partial" },
+  { id: "not-validated", label: "What is not validated" },
+  { id: "tests", label: "Tests are not validation" },
+];
+
+const byStatus = (status: string) =>
+  VALIDATION_CAPABILITIES.filter((entry) => entry.status === status);
+---
+
+<BaseLayout title={title} description={description} outline={outline}>
+  <section id="vocabulary" class="shell pt-12 pb-10">
+    <p class="eyebrow">Validation</p>
+    <h1 class="mt-3 section-heading">
+      Validated, partial and not validated are three different claims.
+    </h1>
+    <p class="mt-4 page-intro">
+      MSMCP keeps software tests, scientific evidence and identification confidence separate. The
+      statuses below are upstream's own vocabulary for MSMCP {RELEASE.version}, not a summary
+      written for this site, and each one links to the evidence for the pinned release.
+    </p>
+
+    <dl class="mt-7 grid gap-4 md:grid-cols-3">
+      {
+        VALIDATION_STATUSES.map((entry) => (
+          <div class="card min-w-0 p-4">
+            <dt>
+              <StatusBadge status={entry.status} />
+            </dt>
+            <dd class="mt-2 text-note leading-relaxed text-ink-soft">{entry.meaning}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <div class="mt-5">
+      <Caution id="tests" label="The distinction that matters" />
+    </div>
+  </section>
+
+  <section id="matrix" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">01 · Capability matrix</p>
+    <h2 class="mt-3 section-heading">
+      Every capability, its evidence class, and its stated limitation.
+    </h2>
+
+    <div
+      class="table-scroll mt-6"
+      tabindex="0"
+      role="region"
+      aria-label="Validation capability matrix"
+    >
+      <table class="data-table">
+        <caption
+          >Capability status at MSMCP {RELEASE.version}, from SCIENTIFIC_VALIDATION.md</caption
+        >
+        <thead>
+          <tr>
+            <th scope="col">Capability</th>
+            <th scope="col">Scope</th>
+            <th scope="col">Status</th>
+            <th scope="col">Evidence class</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            VALIDATION_CAPABILITIES.map((entry) => (
+              <tr data-validation-capability={entry.id} data-validation-status={entry.status}>
+                <th scope="row" class="font-mono text-note text-head">
+                  {entry.capability}
+                </th>
+                <td class="text-ink-soft">{entry.scope}</td>
+                <td>
+                  <StatusBadge status={entry.status} />
+                </td>
+                <td class="text-ink-soft">{entry.evidence}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="mt-4 max-w-3xl text-small leading-relaxed text-ink-soft">
+      Full document:{" "}
+      <a class="prose-link" href={UPSTREAM_DOCS.scientificValidation} target="_blank" rel="noopener"
+        >SCIENTIFIC_VALIDATION.md at {RELEASE.version}</a
+      >.
+    </p>
+  </section>
+
+  <section id="validated" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">02 · Validated</p>
+    <h2 class="mt-3 section-heading">
+      Exact-mass arithmetic, checked against an independent transcription.
+    </h2>
+
+    <div class="mt-5 space-y-4">
+      {
+        byStatus("VALIDATED").map((entry) => (
+          <article class="card min-w-0 p-5" data-capability={entry.id}>
+            <div class="flex flex-wrap items-center gap-2">
+              <StatusBadge status={entry.status} />
+              <h3 class="text-small font-semibold text-head">{entry.capability}</h3>
+            </div>
+            <dl class="mt-3 grid gap-x-6 gap-y-2 text-note leading-relaxed sm:grid-cols-[8rem_1fr]">
+              <dt class="font-mono text-ink-mute">Scope</dt>
+              <dd class="text-ink-soft">{entry.scope}</dd>
+              <dt class="font-mono text-ink-mute">Evidence</dt>
+              <dd class="text-ink-soft">{entry.evidence}</dd>
+              <dt class="font-mono text-ink-mute">Limitation</dt>
+              <dd class="text-ink-soft">{entry.limitation}</dd>
+            </dl>
+            <p class="mt-3 text-note">
+              <a class="prose-link" href={entry.href} target="_blank" rel="noopener">
+                Source evidence ↗
+              </a>
+            </p>
+          </article>
+        ))
+      }
+    </div>
+
+    <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
+      The independence here is in the transcription and the algorithm, not in the physical
+      constants: both sides rest on AME2020 and CIAAW values. Agreement between two implementations
+      that use the same constants is evidence of algorithmic correctness, not of the constants'
+      scientific truth. That distinction is upstream's, and it is repeated here because it is easy
+      to lose.
+    </p>
+  </section>
+
+  <section id="partial" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">03 · Partial</p>
+    <h2 class="mt-3 section-heading">
+      Validated paths inside capabilities that are not fully covered.
+    </h2>
+
+    <div class="mt-5 space-y-4">
+      {
+        byStatus("PARTIAL").map((entry) => (
+          <article class="card min-w-0 p-5" data-capability={entry.id}>
+            <div class="flex flex-wrap items-center gap-2">
+              <StatusBadge status={entry.status} />
+              <h3 class="text-small font-semibold text-head">{entry.capability}</h3>
+            </div>
+            <dl class="mt-3 grid gap-x-6 gap-y-2 text-note leading-relaxed sm:grid-cols-[8rem_1fr]">
+              <dt class="font-mono text-ink-mute">Scope</dt>
+              <dd class="text-ink-soft">{entry.scope}</dd>
+              <dt class="font-mono text-ink-mute">Evidence</dt>
+              <dd class="text-ink-soft">{entry.evidence}</dd>
+              <dt class="font-mono text-ink-mute">Limitation</dt>
+              <dd class="text-ink-soft">{entry.limitation}</dd>
+            </dl>
+            <p class="mt-3 text-note">
+              <a class="prose-link" href={entry.href} target="_blank" rel="noopener">
+                Source evidence ↗
+              </a>
+            </p>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="mt-5 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
+      <p>
+        The similarity experiment is worth reading in full rather than summarised: one pinned
+        MassBank release, one positive-mode ESI MS2 slice, a SHA-256 check before scoring, and
+        limitations that include ground truth by InChIKey equality and retrieval only of compounds
+        deliberately present in the library.
+      </p>
+      <p>
+        <a
+          class="prose-link"
+          href={UPSTREAM_ANCHORS.similarityReproduction}
+          target="_blank"
+          rel="noopener">Reproduction commands</a
+        >{" "}
+        ·{" "}
+        <a
+          class="prose-link"
+          href={UPSTREAM_ANCHORS.similarityLimitations}
+          target="_blank"
+          rel="noopener">Limitations</a
+        >
+      </p>
+    </div>
+  </section>
+
+  <section id="not-validated" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">04 · Not validated</p>
+    <h2 class="mt-3 section-heading">
+      Capabilities that exist, with no independent evidence for the claim.
+    </h2>
+
+    <div class="mt-5 space-y-4">
+      {
+        byStatus("NOT VALIDATED").map((entry) => (
+          <article class="card min-w-0 p-5" data-capability={entry.id}>
+            <div class="flex flex-wrap items-center gap-2">
+              <StatusBadge status={entry.status} />
+              <h3 class="text-small font-semibold text-head">{entry.capability}</h3>
+            </div>
+            <dl class="mt-3 grid gap-x-6 gap-y-2 text-note leading-relaxed sm:grid-cols-[8rem_1fr]">
+              <dt class="font-mono text-ink-mute">Scope</dt>
+              <dd class="text-ink-soft">{entry.scope}</dd>
+              <dt class="font-mono text-ink-mute">Evidence</dt>
+              <dd class="text-ink-soft">{entry.evidence}</dd>
+              <dt class="font-mono text-ink-mute">Limitation</dt>
+              <dd class="text-ink-soft">{entry.limitation}</dd>
+            </dl>
+            <p class="mt-3 text-note">
+              <a class="prose-link" href={entry.href} target="_blank" rel="noopener">
+                Source evidence ↗
+              </a>
+            </p>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="mt-5 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
+      <p>
+        Search significance is the one capability with positive counter-evidence: the historical
+        decoy tail was optimistic exactly where a significance claim would be made. Production
+        search therefore returns similarity rankings only. Restoring an error-rate claim requires
+        independent calibration on identity-confirmed queries and a measured false-discovery rate —
+        neither exists in this release.
+      </p>
+      <p>
+        <a
+          class="prose-link"
+          href={UPSTREAM_DOCS.significanceValidation}
+          target="_blank"
+          rel="noopener">VALIDATION_SIGNIFICANCE.md</a
+        >
+      </p>
+    </div>
+
+    <div class="mt-5 grid gap-4 md:grid-cols-2">
+      <Caution id="significance" label="Not reported" />
+      <Caution id="hit-not-identification" label="Not an identification" />
+    </div>
+  </section>
+
+  <section id="tests" class="shell scroll-mt-24 pb-16 md:pb-24">
+    <p class="eyebrow">05 · What a passing test proves</p>
+    <h2 class="mt-3 section-heading">
+      A green build is a software claim. It is not a scientific one.
+    </h2>
+    <div class="max-w-3xl space-y-4 text-small leading-relaxed text-ink-soft">
+      <p>
+        Most of MSMCP's tests assert expected values written next to the code they check. They
+        detect regressions; they cannot show the underlying science is right. That is why the
+        validation document exists, and why it names the evidence class for every row.
+      </p>
+      <p>
+        The same rule applies to the synthetic example on this site. It verifies that dispatch,
+        polling, ranking and reporting work end to end on a fixture whose answer is known by
+        construction. It is not a measurement of identification accuracy, throughput or analytical
+        performance.
+      </p>
+      <p>
+        The site's own checks are software checks too: they prove the pages agree with the pinned
+        release's names and values, not that the release is scientifically adequate.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

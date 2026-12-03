@@ -40,11 +40,16 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          npm ci
+          # The Makefile installs through a stamp file. Without it, `make all`
+          # would run `npm install` over the locked tree a second time.
+          touch node_modules/.install-stamp
 
-      # `make all` = astro check, Prettier, the build, then the post-build contract
-      # checks on dist/ (anchor integrity, registered tool names, link hygiene,
-      # referenced assets, template sanity, inline-boundary whitespace).
+      # `make all` = astro check, Prettier, unit/contract tests, the build, then
+      # the post-build checks on every route in dist/ (route and anchor
+      # integrity, registered tool inventory, tolerances, defaults, validation
+      # statuses, captured scientific values, link and asset hygiene).
       - name: Types, formatting, build and post-build contract checks
         run: make all
 

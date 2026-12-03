@@ -1,0 +1,225 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import StatusBadge from "../components/StatusBadge.astro";
+import {
+  ACQUISITION_FORMATS,
+  LIBRARY_FORMATS,
+  RELEASE,
+  UPSTREAM_DOCS,
+  githubBlob,
+} from "../data/msmcp.mjs";
+
+const title = "Inputs & libraries";
+const description =
+  "Which acquisition and spectral-library formats MSMCP reads, which need conversion or an optional extra, and how missing metadata is handled.";
+
+const outline = [
+  { id: "acquisition", label: "Acquisition formats" },
+  { id: "libraries", label: "Library formats" },
+  { id: "metadata", label: "Missing metadata" },
+  { id: "supported-vs-validated", label: "Supported vs validated" },
+];
+---
+
+<BaseLayout title={title} description={description} outline={outline}>
+  <section class="shell pt-12 pb-10">
+    <p class="eyebrow">Inputs</p>
+    <h1 class="mt-3 section-heading">
+      Your files, read locally, with no upload and no conversion service.
+    </h1>
+    <p class="mt-4 page-intro">
+      MSMCP chooses a reader from the file extension. Two formats are parsed by the core install,
+      one needs an optional extra, and vendor-native files are refused with conversion guidance.
+      Libraries are read from disk inside the same boundary as the acquisition.
+    </p>
+  </section>
+
+  <section id="acquisition" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">01 · Acquisition formats</p>
+    <h2 class="mt-3 section-heading">Compatibility matrix for spectra and images.</h2>
+
+    <div
+      class="table-scroll mt-6"
+      tabindex="0"
+      role="region"
+      aria-label="Acquisition format compatibility"
+    >
+      <table class="data-table">
+        <caption
+          >Acquisition formats at MSMCP {RELEASE.version}, with the reader and validation status of
+          each</caption
+        >
+        <thead>
+          <tr>
+            <th scope="col">Format</th>
+            <th scope="col">Reader</th>
+            <th scope="col">Support</th>
+            <th scope="col">Reader validation</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            ACQUISITION_FORMATS.map((format) => (
+              <tr data-acquisition-format={format.id}>
+                <td class="whitespace-nowrap font-mono text-head">{format.extension}</td>
+                <td class="text-ink-soft">{format.reader}</td>
+                <td class="text-ink-soft">{format.support}</td>
+                <td>
+                  <StatusBadge status={format.validation} />
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <dl class="mt-5 grid gap-3 md:grid-cols-2">
+      {
+        ACQUISITION_FORMATS.map((format) => (
+          <div class="card min-w-0 p-4">
+            <dt class="font-mono text-note text-head">{format.extension}</dt>
+            <dd class="mt-1 text-note leading-relaxed text-ink-soft">{format.notes}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <div class="mt-6 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
+      <p>
+        Compressed variants are first-class: <code>.mzML.gz</code> and <code>.mgf.gz</code> are read directly,
+        and the file-size ceiling is enforced against the inflated bytes rather than the compressed size.
+      </p>
+      <p>
+        <code>extract_chromatograms</code> is stricter than the other readers: it accepts mzML and mzML.gz
+        only, because the structured trace schema is defined over mzML scan semantics.
+      </p>
+    </div>
+  </section>
+
+  <section id="libraries" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">02 · Library formats</p>
+    <h2 class="mt-3 section-heading">What search_library can read, and what it will refuse.</h2>
+
+    <div
+      class="table-scroll mt-6"
+      tabindex="0"
+      role="region"
+      aria-label="Spectral library format compatibility"
+    >
+      <table class="data-table">
+        <caption>Spectral-library formats read by search_library at MSMCP {RELEASE.version}</caption
+        >
+        <thead>
+          <tr>
+            <th scope="col">Format</th>
+            <th scope="col">Reader</th>
+            <th scope="col">Support</th>
+            <th scope="col">Independent validation</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            LIBRARY_FORMATS.map((format) => (
+              <tr data-library-format={format.id}>
+                <td class="whitespace-nowrap font-mono text-head">{format.extension}</td>
+                <td class="text-ink-soft">{format.reader}</td>
+                <td class="text-ink-soft">{format.support}</td>
+                <td>
+                  <StatusBadge status={format.validation} />
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <dl class="mt-5 grid gap-3 md:grid-cols-2">
+      {
+        LIBRARY_FORMATS.map((format) => (
+          <div class="card min-w-0 p-4">
+            <dt class="font-mono text-note text-head">{format.extension}</dt>
+            <dd class="mt-1 text-note leading-relaxed text-ink-soft">{format.notes}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <div class="mt-6 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
+      <p>
+        The SQLite option expects the documented two-table schema, a checkpointed database and no
+        sidecar files. Upstream publishes a script that builds it from an existing text library:{
+          " "
+        }
+        <a class="prose-link" href={UPSTREAM_DOCS.sqliteSchema} target="_blank" rel="noopener">
+          docs/sqlite_schema.md
+        </a>.
+      </p>
+      <p>
+        A library path is resolved through the same security policy as the acquisition. A path
+        outside the allowed root, a missing file, an oversized file or an unsupported suffix is
+        refused before a job is dispatched — it is never silently substituted.
+      </p>
+      <p>
+        A path with <em>no</em> reader falls back to a deterministic synthetic library seeded from the
+        path string. The dispatch reply and the report name that fallback ahead of any hit table, so a
+        synthetic search cannot be mistaken for a real one.
+      </p>
+    </div>
+  </section>
+
+  <section id="metadata" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">03 · Metadata</p>
+    <h2 class="mt-3 section-heading">MSMCP does not invent acquisition metadata.</h2>
+    <div class="max-w-3xl space-y-4 text-small leading-relaxed text-ink-soft">
+      <p>
+        A field the file does not state stays absent. Missing polarity, charge, MS level, precursor
+        m/z or isolation window is never filled in from a default, and the consumers of those fields
+        say what they did when the value was missing.
+      </p>
+      <p>
+        The mzML reader normalises scan start times to minutes from an explicit second or minute
+        unit, retains the source value and unit, and refuses absent, unsupported or contradictory
+        units. It refuses a spectrum whose decoded m/z and intensity arrays disagree in length. The
+        MGF reader is strict: an unparseable peak line raises rather than being skipped.
+      </p>
+      <p>
+        For library records the same rule applies to search eligibility: a record that states a
+        polarity, charge or adduct conflicting with the query is excluded before ranking, while a
+        record that omits one stays ranked and is labelled <em>unknown</em>. The report counts both.
+      </p>
+      <p>
+        Because of that, the instrument class is an assumption you supply, not a property MSMCP
+        reads from your file. The{" "}
+        <a class="prose-link" href="/interpretation/#assumptions">interpretation guide</a> explains what
+        that means for a result.
+      </p>
+    </div>
+  </section>
+
+  <section id="supported-vs-validated" class="shell scroll-mt-24 pb-16 md:pb-24">
+    <p class="eyebrow">04 · Two different words</p>
+    <h2 class="mt-3 section-heading">Supported by the software is not independently validated.</h2>
+    <div class="mt-5 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
+      <p>
+        Every format in the matrices above is <em>supported</em>: it has a reader that runs and
+        produces the common spectrum type. Only a narrower set of paths is <em>validated</em> against
+        evidence MSMCP did not generate. The two columns are deliberately separate, because a file that
+        opens is not a file whose decoding has been independently confirmed.
+      </p>
+      <p>
+        The full evidence, tolerances and limitations for each reader are on the{" "}
+        <a class="prose-link" href="/validation/">validation page</a> and in{" "}
+        <a
+          class="prose-link"
+          href={githubBlob("SCIENTIFIC_VALIDATION.md")}
+          target="_blank"
+          rel="noopener"
+        >
+          SCIENTIFIC_VALIDATION.md
+        </a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,11 +1,18 @@
 ---
 /**
  * Isotope pattern figure — the *real* output of
- * `annotate_isotopes(identifier="C6H12O6", isotopologues=3)` from MSMCP 1.0.2.
+ * `annotate_isotopes(identifier="C6H12O6", isotopologues=3)` from the pinned
+ * release.
  *
- * The four-decimal values match the released tool output and the independent
- * reference calculation documented in SCIENTIFIC_VALIDATION.md. Editing the
- * data array is all that is needed to re-plot a different compound.
+ * The four-decimal values match the released tool output, the independent
+ * reference calculation in SCIENTIFIC_VALIDATION.md, and the `VALUES.isotope`
+ * entry the build verifier asserts. Editing the data array is all that is
+ * needed to re-plot a different compound.
+ *
+ * Layout: both panels carry their own axis label in a band above the plot, so a
+ * bar can never run through the text. The lower panel repeats M+1 and M+2 on a
+ * 0–0.10 axis and labels each peak again, because a zoom panel without labels
+ * cannot be read at phone width.
  */
 const compound = "C6H12O6";
 const monoisotopic = 180.0634;
@@ -17,11 +24,16 @@ const peaks = [
 
 const axisMin = 179.9;
 const axisMax = 182.5;
+const axisLeft = 26;
+const axisRight = 336;
 const zoomMax = 0.1;
 
-const xOf = (mz: number) => 24 + ((mz - axisMin) / (axisMax - axisMin)) * 312;
-const fullY = (a: number) => 96 - a * 88;
-const zoomY = (a: number) => 224 - (a / zoomMax) * 88;
+const xOf = (mz: number) =>
+  axisLeft + ((mz - axisMin) / (axisMax - axisMin)) * (axisRight - axisLeft);
+// Panel A: 0–1.0 relative abundance, plot band 24–96.
+const fullY = (a: number) => 96 - a * 72;
+// Panel B: 0–0.10 relative abundance, plot band 164–232.
+const zoomY = (a: number) => 232 - (a / zoomMax) * 68;
 
 const description =
   `Isotope pattern for ${compound}, computed by annotate_isotopes: ` +
@@ -43,45 +55,58 @@ const description =
 
   <div role="img" aria-label={description}>
     <svg
-      viewBox="0 0 360 260"
-      class="w-full h-auto"
+      viewBox="0 0 360 316"
+      class="h-auto w-full"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <!-- Panel A: full scale 0-1.0 -->
+      <!-- Panel A: full scale 0–1.0 -->
       <g>
-        <text x="24" y="12" class="svg-label" fill="currentColor">Relative abundance (0–1.0)</text>
-        <!-- axes -->
-        <line x1="24" y1="8" x2="24" y2="96" stroke="currentColor" stroke-opacity="0.35"></line>
-        <line x1="24" y1="96" x2="336" y2="96" stroke="currentColor" stroke-opacity="0.35"></line>
-        <!-- 50% guide -->
+        <text x={axisLeft} y="12" class="svg-label" fill="currentColor">
+          Relative abundance (0–1.0)
+        </text>
         <line
-          x1="24"
-          y1="52"
-          x2="336"
-          y2="52"
+          x1={axisLeft}
+          y1="24"
+          x2={axisLeft}
+          y2="96"
+          stroke="currentColor"
+          stroke-opacity="0.35"></line>
+        <line
+          x1={axisLeft}
+          y1="96"
+          x2={axisRight}
+          y2="96"
+          stroke="currentColor"
+          stroke-opacity="0.35"></line>
+        <line
+          x1={axisLeft}
+          y1="60"
+          x2={axisRight}
+          y2="60"
           stroke="currentColor"
           stroke-opacity="0.2"
           stroke-dasharray="4 4"></line>
+        <text x={axisRight} y="58" text-anchor="end" class="svg-label" fill="currentColor">
+          0.5
+        </text>
         {
           peaks.map((p) => (
-            <g>
-              <line
-                x1={xOf(p.mz)}
-                y1={fullY(p.abundance)}
-                x2={xOf(p.mz)}
-                y2="96"
-                stroke="var(--color-accent)"
-                stroke-width="2.5"
-              />
-            </g>
+            <line
+              x1={xOf(p.mz)}
+              y1={fullY(p.abundance)}
+              x2={xOf(p.mz)}
+              y2="96"
+              stroke="var(--color-accent)"
+              stroke-width="2.5"
+            />
           ))
         }
         {
           peaks.map((p, i) => (
             <text
               x={xOf(p.mz)}
-              y="108"
+              y="112"
               text-anchor={i === 0 ? "start" : "middle"}
               class="svg-label"
               fill="currentColor"
@@ -94,7 +119,7 @@ const description =
           peaks.map((p, i) => (
             <text
               x={xOf(p.mz)}
-              y="120"
+              y="126"
               text-anchor={i === 0 ? "start" : "middle"}
               class="svg-label"
               fill="currentColor"
@@ -105,13 +130,25 @@ const description =
         }
       </g>
 
-      <!-- Panel B: zoom 0-0.10 -->
+      <!-- Panel B: zoom 0–0.10 -->
       <g>
-        <text x="24" y="148" class="svg-label" fill="currentColor">
+        <text x={axisLeft} y="158" class="svg-label" fill="currentColor">
           Relative abundance (0–0.10 axis · ×10 scale)
         </text>
-        <line x1="24" y1="144" x2="24" y2="224" stroke="currentColor" stroke-opacity="0.35"></line>
-        <line x1="24" y1="224" x2="336" y2="224" stroke="currentColor" stroke-opacity="0.35"></line>
+        <line
+          x1={axisLeft}
+          y1="164"
+          x2={axisLeft}
+          y2="232"
+          stroke="currentColor"
+          stroke-opacity="0.35"></line>
+        <line
+          x1={axisLeft}
+          y1="232"
+          x2={axisRight}
+          y2="232"
+          stroke="currentColor"
+          stroke-opacity="0.35"></line>
         {
           peaks
             .slice(1)
@@ -120,7 +157,7 @@ const description =
                 x1={xOf(p.mz)}
                 y1={zoomY(p.abundance)}
                 x2={xOf(p.mz)}
-                y2="224"
+                y2="232"
                 stroke="var(--color-accent)"
                 stroke-width="2.5"
               />
@@ -128,15 +165,26 @@ const description =
         }
         {
           peaks.slice(1).map((p) => (
-            <text
-              x={xOf(p.mz)}
-              y={zoomY(p.abundance) - 4}
-              text-anchor="middle"
-              class="svg-label"
-              fill="var(--color-accent-ink)"
-            >
-              {p.abundance.toFixed(4)}
-            </text>
+            <g>
+              <text
+                x={xOf(p.mz)}
+                y={zoomY(p.abundance) - 5}
+                text-anchor="middle"
+                class="svg-label"
+                fill="var(--color-accent-ink)"
+              >
+                {p.abundance.toFixed(4)}
+              </text>
+              <text
+                x={xOf(p.mz)}
+                y="246"
+                text-anchor="middle"
+                class="svg-label"
+                fill="currentColor"
+              >
+                {p.label}
+              </text>
+            </g>
           ))
         }
       </g>
@@ -175,6 +223,6 @@ const description =
 <style>
   .svg-label {
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: 10.5px;
   }
 </style>

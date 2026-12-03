@@ -1,0 +1,11 @@
+---
+interface Props {
+  status: string;
+}
+
+const { status } = Astro.props;
+const tone =
+  status === "VALIDATED" ? "text-accent-ink" : status === "PARTIAL" ? "text-ink" : "text-ink-mute";
+---
+
+<span class:list={["status", tone]} data-status={status}>{status}</span>

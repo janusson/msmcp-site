@@ -1,0 +1,479 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Caution from "../components/Caution.astro";
+import {
+  ADDUCTS,
+  INSTRUMENT_CLASSES,
+  RELEASE,
+  TOOL_COUNT,
+  TOOL_GROUPS,
+  TOOLS,
+  UPSTREAM_DOCS,
+  VALUES,
+} from "../data/msmcp.mjs";
+
+const title = "Tools";
+const description = `Task-oriented guidance for the ${TOOL_COUNT} tools MSMCP ${RELEASE.version} registers, followed by the complete reference for each one.`;
+
+const outline = [
+  { id: "tasks", label: "By analytical task" },
+  { id: "reference", label: "Complete reference" },
+  { id: "integration", label: "MCP integration" },
+];
+
+const tasks = [
+  {
+    id: "task-inspect",
+    title: "Inspect an acquisition",
+    question: "What is in this file, and does it look like the run I think it is?",
+    input: "One local mzML file for a full summary; any supported file for an index.",
+    tools: ["load_mzml_summary", "list_spectra"],
+    parameters:
+      "max_spectra (5 default for the summary, 200 for the index) and noise_threshold decide how much you see; neither changes the underlying file.",
+    assumptions:
+      "Scan times are normalised to minutes from a unit the file states. A missing MS level, precursor or polarity stays unstated rather than being inferred.",
+    output:
+      "Per-spectrum text: MS level, retention time, TIC, peak count, ten most intense peaks, base peak. The index form adds source spectrum index and precursor m/z per row.",
+    boundary:
+      "A capped summary is not a whole-run result; the footer states how many spectra were omitted. Neither tool scores or identifies anything.",
+    failures:
+      "A vendor-native file is refused with conversion guidance. load_mzml_summary refuses MGF; use list_spectra for an MGF query file.",
+    provenance:
+      "These text tools report the file's format and reader in the header. Provenance records attach when a spectrum is registered with load_spectrum.",
+    example: 'list_spectra(file_path="/data/run.mzML", ms_level=2, min_peaks=5)',
+  },
+  {
+    id: "task-select",
+    title: "Select and load spectra",
+    question: "Which MS2 scan should I work on, and how do I keep its peaks out of the prompt?",
+    input: "A supported acquisition (mzML, MGF or imzML) and a source spectrum index.",
+    tools: ["list_spectra", "load_spectrum", "summarise_reference"],
+    parameters:
+      "ms_level filters the index; min_peaks skips empty scans. spectrum_index must sit below MSMCP_MAX_SPECTRA (default 1000).",
+    assumptions:
+      "The index is the source index, not a count of MS2 scans. The first spectrum of a real LC-MS/MS run is normally an MS1 survey scan.",
+    output:
+      "load_spectrum returns metadata and an opaque reference; the peak arrays stay in server memory. summarise_reference reads them back with provenance.",
+    boundary:
+      "A reference is process-local and expires: it is not a file, a portable identifier or a persistent result.",
+    failures:
+      "An index beyond the configured maximum is rejected before the source is opened. Registration is refused when the reference count or byte budget is exhausted.",
+    provenance:
+      "Operation, parameters, source path, reader backend, size, SHA-256 digest (up to the digest budget) and software versions.",
+    example: 'load_spectrum(file_path="/data/run.mzML", spectrum_index=412)',
+  },
+  {
+    id: "task-chromatograms",
+    title: "Extract chromatograms",
+    question:
+      "What do the TIC, the base-peak trace and a few target-ion traces look like across the run?",
+    input: "One local mzML or mzML.gz acquisition; optionally up to 20 target m/z values.",
+    tools: ["extract_chromatograms"],
+    parameters:
+      "targets_mz, tolerance (default 5.0) with tolerance_unit (ppm or Da, case-sensitive), ms_level (default 1), retention_time_range_min and max_spectra (default and hard maximum 10,000).",
+    assumptions:
+      "TIC is the sum of reported intensities per selected scan; BPC is the maximum. A centroid or profile representation is used only when the file states it, and unknown representation is reported as unknown.",
+    output:
+      "structuredContent schema 1.0: parallel scan arrays, TIC, BPC, each XIC, acquisition counts, completeness, missing observations, warnings, a mandatory SHA-256 source digest and provenance.",
+    boundary:
+      "No smoothing, interpolation, peak detection, alignment, normalisation, baseline correction, blank subtraction or identification. Absolute TIC/XIC/BPC comparisons between files are affected by acquisition settings and gain.",
+    failures:
+      "A non-mzML file is refused. Exceeding max_spectra raises and returns no partial trace. A malformed file fails rather than yielding invented points.",
+    provenance:
+      "Mandatory: source bytes hashed on disk, file identity and timestamps re-checked, plus the extraction parameters actually applied.",
+    example:
+      'extract_chromatograms(file_path="/data/run.mzML", targets_mz=[195.0877], tolerance=5.0, tolerance_unit="ppm", ms_level=1)',
+  },
+  {
+    id: "task-exact-mass",
+    title: "Check exact-mass consistency",
+    question:
+      "Is the observed precursor physically consistent with the formula and adduct I am proposing?",
+    input:
+      "A theoretical monoisotopic mass and an observed precursor m/z, both in daltons and greater than zero.",
+    tools: ["validate_precursor"],
+    parameters:
+      "instrument_class selects the gate: ppm for generic, orbitrap and tof, a dalton window for ion_trap and triple_quad. Default generic is 5.0 ppm.",
+    assumptions:
+      "The class is a documented convention, not a parameter measured from the file. MSMCP does not parse instrument model, resolution or calibration.",
+    output:
+      "Mass error in the class's unit, a PASSED or REJECTED verdict, and the class and tolerance that produced it.",
+    boundary:
+      "A pass means the observation is consistent with the hypothesis under that assumption; it does not confirm the formula, the adduct or the identity.",
+    failures:
+      "A non-positive or non-finite mass is rejected as invalid input. An unknown class name raises rather than silently falling back.",
+    provenance:
+      "The verdict text names the class and tolerance applied, so the assumption travels with the result.",
+    example:
+      'validate_precursor(theoretical_mass=180.0634, experimental_mass=180.0628, instrument_class="orbitrap")',
+  },
+  {
+    id: "task-adduct",
+    title: "Evaluate adduct hypotheses",
+    question: "Which ionisation pathway explains this m/z, and by exactly how much?",
+    input: "An adduct string from the canonical table (case-insensitive).",
+    tools: ["predict_adduct_offset"],
+    parameters: "No other parameters; the tool evaluates one adduct per call.",
+    assumptions:
+      "Shifts use a neutral-atom composition minus net charge times the electron mass; electron binding and ionisation energies are neglected.",
+    output:
+      "Polarity, charge state, exact mass shift in daltons, and the m/z offset expression (already divided by |z| for multiply charged ions).",
+    boundary:
+      "A tabulated shift is arithmetic, not an assignment. The adduct still has to be consistent with the precursor mass and the observed fragments.",
+    failures:
+      "Anything outside the 14 tabulated adducts is refused with the supported list, so an invented adduct cannot return plausible-looking numbers.",
+    provenance: "None attached; the output itself states the adduct, charge and polarity.",
+    example: 'predict_adduct_offset(adduct_string="[M+Na]+")',
+  },
+  {
+    id: "task-isotopes",
+    title: "Calculate and interpret isotope envelopes",
+    question:
+      "What should the isotope pattern look like for this formula, and what does a mismatch mean?",
+    input: "A chemical formula, or a SMILES string with the chem extra installed.",
+    tools: ["annotate_isotopes"],
+    parameters:
+      "isotopologues (1–10, default 3) sets the depth; is_smiles selects SMILES input. Formula input is capped at 4,096 characters and 10,000 atoms.",
+    assumptions:
+      "Exact multinomial expansion collapsed to nominal centroids. Fine structure is not modelled, which is appropriate for unit resolution and not for a profile-level comparison.",
+    output:
+      "Monoisotopic mass and M … M+(n-1) masses, with abundances normalised to the monoisotopic peak.",
+    boundary:
+      "An envelope that matches is consistent with the formula; it does not establish structure. A halogen-rich formula carries its signal in M+2 and M+4, so raise isotopologues to see it.",
+    failures:
+      "Unknown elements and malformed formulas are rejected. SMILES without RDKit fails closed instead of treating the string as a formula.",
+    provenance:
+      "None attached; the constants are documented upstream and validated against an independent transcription.",
+    example: 'annotate_isotopes(identifier="C6H12O6", isotopologues=3)',
+  },
+  {
+    id: "task-similarity",
+    title: "Compare MS/MS spectra",
+    question: "How similar are these two spectra, and which fragment peaks are unexplained?",
+    input: "Exactly one source per side: inline [[m/z, intensity], …] peaks or a stored reference.",
+    tools: ["compute_cosine"],
+    parameters:
+      "ms2_tolerance in daltons (greater than 0, at most 1.0) overrides the class window; instrument_class supplies the default (0.02 Da for generic); scoring_method selects classical, dreams or lsm-ms2.",
+    assumptions:
+      "Classical scoring matches query peaks to the closest unused reference peak within the window, greedily in query order. Embedding scoring compares whole-spectrum vectors and needs real model weights.",
+    output:
+      "A score between 0 and 1, matched peak counts and percentages on both sides, and the most intense unmatched query peaks.",
+    boundary:
+      "The score normalises over all peaks, so 1.0 means the matched peaks account for all intensity on both sides — not that the spectra are identical. It is not a probability.",
+    failures:
+      "Non-positive m/z, negative intensity, a missing or duplicated side, or a tolerance outside (0, 1.0] is rejected. An unavailable embedding model raises instead of returning a number.",
+    provenance:
+      "The response names the source of each side, the scoring method and the window applied, including where the window came from.",
+    example:
+      "compute_cosine(query_peaks=[[120.0808, 100.0]], reference_peaks=[[120.0808, 100.0], [500.1, 55.0]])",
+  },
+  {
+    id: "task-search",
+    title: "Search a local spectral library",
+    question:
+      "Which library records are most similar to my MS2 query, under a stated assumption set?",
+    input:
+      "A library path and a real query: either a stored spectrum reference or an experimental file plus spectrum index.",
+    tools: ["search_library", "check_search_status", "cancel_search"],
+    parameters:
+      "scoring_method, instrument_class (sets the MS2 window and the precursor gate), and chunk_size (100–10,000, default 2000), which affects memory and I/O batching only.",
+    assumptions:
+      "The query must be MS2. When it states a precursor, the class's precursor tolerance is applied before ranking, and records whose stated polarity, charge or adduct conflict are excluded; records omitting context stay ranked as unknown.",
+    output:
+      "A job ID, then a report naming the library actually used, the scorer, the tolerances applied, the context-eligibility counts, and a candidate table ordered by similarity.",
+    boundary:
+      "Candidates, not identifications. Significance is uncalibrated: no p-values, q-values or FDR are reported, and the top 20 are shown even when all scores are zero.",
+    failures:
+      "A non-MS2 or peakless query is refused. A library path outside the allowed root, missing, oversized or with an unsupported suffix is refused before dispatch; a path with no reader falls back to a labelled synthetic library.",
+    provenance:
+      "The report and provenance record the library source and digest, the scorer, the parameters, the eligibility counts, exclusion reasons and only the tolerances actually applied.",
+    example:
+      'search_library(database_file="/data/libraries/library.msp", spectrum_reference="ptr:spectrum:…", instrument_class="orbitrap")',
+  },
+  {
+    id: "task-qc",
+    title: "Review run quality",
+    question: "Was this acquisition worth searching?",
+    input: "A supported acquisition file.",
+    tools: ["generate_qc_summary"],
+    parameters:
+      "instrument_class sets the diagnostic-ion window and the SNR reporting bands (default generic: ±0.02 Da, 5/20).",
+    assumptions:
+      "Estimated SNR is base peak divided by median positive intensity — a transparent proxy, not a calibrated instrument SNR.",
+    output:
+      "Spectrum and TIC counts, peak density, estimated SNR, and prevalence of ten diagnostic immonium and oxonium ions.",
+    boundary:
+      "A QC verdict is only as good as the class assumption and the coverage; it says nothing about identification accuracy.",
+    failures:
+      "Scans are capped at MSMCP_MAX_SPECTRA; when the cap is reached the report says full-acquisition coverage is unconfirmed rather than presenting the scan as complete.",
+    provenance: "The report states the class and the threshold values actually applied.",
+    example: 'generate_qc_summary(file_path="/data/run.mzML", instrument_class="orbitrap")',
+  },
+  {
+    id: "task-state",
+    title: "Manage references and search jobs",
+    question: "What state is the server holding on my behalf, and how do I release it?",
+    input: "A ptr:spectrum:… reference or a search job ID.",
+    tools: [
+      "summarise_reference",
+      "release_reference",
+      "check_search_status",
+      "cancel_search",
+      "ping",
+    ],
+    parameters:
+      "full_report=True re-requests a report that has already been delivered; everything else is idempotent.",
+    assumptions:
+      "Both stores are in memory: references expire after MSMCP_REFERENCE_TTL_SECONDS and jobs do not survive a restart.",
+    output:
+      "Reference summaries, release confirmations, job status, and the full report or a digest.",
+    boundary:
+      "A released reference cannot be summarised, and a lost job is reported as failed; neither state is recoverable inside the same process.",
+    failures:
+      "An unknown handle or job ID is reported, not raised, except where noted. Releasing or cancelling twice is safe.",
+    provenance: "Reference summaries carry the provenance of the registered spectrum.",
+    example: 'check_search_status(job_id="<job ID from search_library>")',
+  },
+];
+
+const toolsByGroup = TOOL_GROUPS.map((group) => ({
+  ...group,
+  tools: TOOLS.filter((tool) => tool.group === group.id),
+}));
+---
+
+<BaseLayout title={title} description={description} outline={outline}>
+  <section class="shell pt-12 pb-10">
+    <p class="eyebrow">Tools</p>
+    <h1 class="mt-3 section-heading">Start from the analytical question, not the function list.</h1>
+    <p class="mt-4 page-intro">
+      MSMCP {RELEASE.version} registers {TOOL_COUNT} tools. The first half of this page is organised by
+      the question an analytical chemist asks; the second half is the complete reference, including which
+      tools touch the filesystem or server state.
+    </p>
+    <div class="mt-5">
+      <Caution id="candidates" />
+    </div>
+  </section>
+
+  <section id="tasks" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">01 · By analytical task</p>
+    <h2 class="mt-3 section-heading">Ten questions and what each tool actually establishes.</h2>
+
+    <div class="mt-8 space-y-6">
+      {
+        tasks.map((task) => (
+          <article class="card min-w-0 p-5" data-task={task.id} data-tools={task.tools.join(" ")}>
+            <h3 id={task.id} class="scroll-mt-24 text-lead font-semibold text-head">
+              {task.title}
+            </h3>
+            <p class="mt-1 text-small italic text-ink-soft">{task.question}</p>
+            <dl class="mt-4 grid gap-x-6 gap-y-2 text-note leading-relaxed sm:grid-cols-[9rem_1fr]">
+              <dt class="font-mono text-ink-mute">Required input</dt>
+              <dd class="text-ink-soft">{task.input}</dd>
+              <dt class="font-mono text-ink-mute">Tools</dt>
+              <dd class="font-mono text-ink">
+                {task.tools.map((name, index) => (
+                  <span>
+                    {index > 0 && <span aria-hidden="true"> · </span>}
+                    <a class="hover:underline" href={`#tool-${name}`}>
+                      {name}
+                    </a>
+                  </span>
+                ))}
+              </dd>
+              <dt class="font-mono text-ink-mute">Parameters</dt>
+              <dd class="text-ink-soft">{task.parameters}</dd>
+              <dt class="font-mono text-ink-mute">Assumptions</dt>
+              <dd class="text-ink-soft">{task.assumptions}</dd>
+              <dt class="font-mono text-ink-mute">Output</dt>
+              <dd class="text-ink-soft">{task.output}</dd>
+              <dt class="font-mono text-ink-mute">Boundary</dt>
+              <dd class="text-ink-soft">{task.boundary}</dd>
+              <dt class="font-mono text-ink-mute">Failure modes</dt>
+              <dd class="text-ink-soft">{task.failures}</dd>
+              <dt class="font-mono text-ink-mute">Provenance</dt>
+              <dd class="text-ink-soft">{task.provenance}</dd>
+            </dl>
+            <pre
+              class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+              tabindex="0"
+            >
+              <code>{task.example}</code>
+            </pre>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="mt-6">
+      <Caution id="significance" label="Search results" />
+    </div>
+  </section>
+
+  <section id="reference" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">02 · Complete reference</p>
+    <h2 class="mt-3 section-heading">Every registered tool, with its limits.</h2>
+    <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
+      One row per registration, checked against the pinned release at build time. Only{" "}
+      <code>release_reference</code> and <code>cancel_search</code> mutate server state, and both are
+      idempotent. <code>extract_chromatograms</code> is the only tool that publishes a structured output
+      schema.
+    </p>
+
+    {
+      toolsByGroup.map((group) => (
+        <div class="mt-8">
+          <h3 id={`group-${group.id}`} class="scroll-mt-24 text-small font-semibold text-head">
+            {group.label}
+          </h3>
+          <div class="mt-3 space-y-3">
+            {group.tools.map((tool) => (
+              <article class="card min-w-0 p-4" data-tool={tool.name}>
+                <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <h4
+                    id={`tool-${tool.name}`}
+                    class="scroll-mt-24 font-mono text-base font-semibold text-head"
+                  >
+                    {tool.name}
+                  </h4>
+                  <span class="font-mono text-note text-ink-mute">
+                    {tool.readsFiles ? "reads files" : "no file access"} · {tool.state}
+                  </span>
+                </div>
+                <p class="mt-2 text-small leading-relaxed text-ink">{tool.purpose}</p>
+                <dl class="mt-3 grid gap-x-6 gap-y-2 text-note leading-relaxed sm:grid-cols-[9rem_1fr]">
+                  <dt class="font-mono text-ink-mute">Input</dt>
+                  <dd class="text-ink-soft">{tool.input}</dd>
+                  <dt class="font-mono text-ink-mute">Output</dt>
+                  <dd class="text-ink-soft">{tool.output}</dd>
+                  <dt class="font-mono text-ink-mute">Data reference</dt>
+                  <dd class="text-ink-soft">{tool.reference}</dd>
+                  <dt class="font-mono text-ink-mute">Limits</dt>
+                  <dd class="text-ink-soft">{tool.limits}</dd>
+                  <dt class="font-mono text-ink-mute">Caveat</dt>
+                  <dd class="text-ink-soft">{tool.caveats}</dd>
+                </dl>
+                <pre
+                  class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+                  tabindex="0"
+                >
+                  <code>{tool.call}</code>
+                </pre>
+              </article>
+            ))}
+          </div>
+        </div>
+      ))
+    }
+
+    <div class="mt-8 grid gap-5 lg:grid-cols-2">
+      <div class="card min-w-0 p-5">
+        <h3 class="text-note font-semibold uppercase tracking-[0.14em] text-ink-mute">
+          Instrument-class defaults
+        </h3>
+        <div
+          class="table-scroll mt-3"
+          tabindex="0"
+          role="region"
+          aria-label="Instrument class defaults"
+        >
+          <table class="data-table">
+            <caption>Documented defaults from instruments.py at {RELEASE.version}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Class</th>
+                <th scope="col">Precursor</th>
+                <th scope="col">MS2 window</th>
+                <th scope="col">SNR bands</th>
+              </tr>
+            </thead>
+            <tbody class="font-mono">
+              {
+                INSTRUMENT_CLASSES.map((ic) => (
+                  <tr data-instrument-class={ic.name}>
+                    <td>
+                      <span class="text-head">{ic.name}</span>
+                      <span class="block font-sans text-note text-ink-mute">{ic.note}</span>
+                    </td>
+                    <td>{ic.precursor}</td>
+                    <td>{ic.ms2}</td>
+                    <td>{ic.snr}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-note leading-relaxed text-ink-mute">
+          These are documented conventions, not measured from file headers. An explicit{" "}
+          <code>ms2_tolerance</code> overrides the class window and the response says so.
+        </p>
+      </div>
+
+      <div class="card min-w-0 p-5">
+        <h3 class="text-note font-semibold uppercase tracking-[0.14em] text-ink-mute">
+          Canonical adducts
+        </h3>
+        <ul class="mt-3 flex flex-wrap gap-2">
+          {
+            ADDUCTS.map((adduct) => (
+              <li class="chip" data-adduct={adduct}>
+                {adduct}
+              </li>
+            ))
+          }
+        </ul>
+        <p class="mt-3 text-note leading-relaxed text-ink-mute">
+          Matching is case-insensitive; any other string is refused with this list. Shifts neglect
+          electron binding and ionisation energies.
+        </p>
+        <pre
+          class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"><code>{`predict_adduct_offset(adduct_string="[M+H]+") → ${VALUES.adduct.shift} Da, ${VALUES.adduct.polarity}, charge ${VALUES.adduct.charge}`}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="integration" class="shell scroll-mt-24 pb-16 md:pb-24">
+    <p class="eyebrow">03 · MCP integration</p>
+    <h2 class="mt-3 section-heading">What travels over the wire.</h2>
+    <ul class="mt-4 max-w-3xl space-y-2 text-small leading-relaxed text-ink-soft">
+      <li>
+        <span class="font-mono text-ink">Transport:</span> JSON-RPC over stdio. Diagnostics go to stderr;
+        stdout carries MCP framing only.
+      </li>
+      <li>
+        <span class="font-mono text-ink">Annotations:</span> every tool declares
+        <code>open_world_hint=False</code>. Only <code>release_reference</code> and{" "}
+        <code>cancel_search</code> advertise a state mutation, and both are idempotent.
+      </li>
+      <li>
+        <span class="font-mono text-ink">Structured output:</span>
+        <code>extract_chromatograms</code> publishes an <code>outputSchema</code> with{" "}
+        <code>schema_version: "1.0"</code> and returns parallel arrays in <code
+          >structuredContent</code
+        >.
+      </li>
+      <li>
+        <span class="font-mono text-ink">Async work:</span>
+        <code>search_library</code> uses an in-memory job executor, polled with <code
+          >check_search_status</code
+        >. MSMCP does not implement the MCP Tasks protocol, and in-flight jobs do not survive a
+        restart.
+      </li>
+      <li>
+        <span class="font-mono text-ink">Failures:</span> boundary, format and dependency errors surface
+        as MCP tool errors with diagnostic detail in stderr logs.
+      </li>
+    </ul>
+    <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
+      Upstream reference:{" "}
+      <a class="prose-link" href={UPSTREAM_DOCS.readme} target="_blank" rel="noopener">README</a>
+      ·{" "}
+      <a class="prose-link" href={UPSTREAM_DOCS.architecture} target="_blank" rel="noopener">
+        ARCHITECTURE.md
+      </a>.
+    </p>
+  </section>
+</BaseLayout>
