@@ -1,0 +1,22 @@
+---
+/**
+ * A scope or interpretation caution, rendered from the single list in
+ * `src/data/msmcp.mjs`. Pages reference a caution by id so the wording the
+ * build verifier asserts is the wording the page shows.
+ */
+import { CAUTIONS } from "../data/msmcp.mjs";
+
+interface Props {
+  id: string;
+  label?: string;
+}
+
+const { id, label = "Read this as" } = Astro.props;
+const caution = CAUTIONS.find((entry) => entry.id === id);
+if (!caution) throw new Error(`Unknown caution id: ${id}`);
+---
+
+<div class="callout callout-caution" data-caution={id}>
+  <span class="callout-label">{label}</span>
+  <p class="text-small leading-relaxed text-ink">{caution.text}</p>
+</div>

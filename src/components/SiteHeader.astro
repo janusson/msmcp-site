@@ -1,19 +1,16 @@
 ---
-// Sticky single-row header.  No JavaScript: on narrow screens the secondary
-// links wrap onto a second line rather than hiding behind a drawer, so every
-// destination stays reachable with the keyboard and with JS disabled.
-const links: { href: string; label: string; external?: boolean }[] = [
-  { href: "#example", label: "Example" },
-  { href: "#why", label: "Why MSMCP" },
-  { href: "#get-started", label: "Get started" },
-  { href: "#tools", label: "Tools" },
-  { href: "#docs", label: "Docs" },
-];
+// Persistent route navigation. No JavaScript: on narrow screens the links wrap
+// onto extra lines rather than hiding behind a drawer, so every destination
+// stays reachable by keyboard and with scripting disabled.
+import { RELEASE, ROUTES } from "../data/msmcp.mjs";
+
+const pathname = Astro.url.pathname.replace(/index\.html$/, "");
+const isCurrent = (path: string) => (path === "/" ? pathname === "/" : pathname.startsWith(path));
 ---
 
-<header class="sticky top-0 z-50 border-b border-line-soft bg-canvas/90 backdrop-blur-sm">
+<header class="site-header">
   <nav class="shell flex flex-wrap items-center gap-x-5 gap-y-1 py-3" aria-label="Primary">
-    <a href="#top" class="mr-auto flex items-baseline gap-2 text-ink hover:text-accent-ink">
+    <a href="/" class="mr-auto flex items-baseline gap-2 text-ink hover:text-accent-ink">
       <span class="font-mono text-lead font-semibold tracking-tight text-head">MSMCP</span>
       <span class="hidden text-note text-ink-mute sm:inline">
         MCP server for mass spectrometry
@@ -21,25 +18,18 @@ const links: { href: string; label: string; external?: boolean }[] = [
     </a>
 
     {
-      links.map((l) => (
+      ROUTES.map((route) => (
         <a
-          href={l.href}
-          target={l.external ? "_blank" : undefined}
-          rel={l.external ? "noopener" : undefined}
-          class="text-small font-medium text-ink-soft hover:text-accent-ink"
+          href={route.path}
+          aria-current={isCurrent(route.path) ? "page" : undefined}
+          class:list={["nav-link", isCurrent(route.path) && "nav-link-current"]}
         >
-          {l.label}
-          {l.external && <span aria-hidden="true"> ↗</span>}
+          {route.label}
         </a>
       ))
     }
 
-    <a
-      href="https://github.com/janusson/MSMCP"
-      target="_blank"
-      rel="noopener"
-      class="text-small font-medium text-ink-soft hover:text-accent-ink"
-    >
+    <a href={RELEASE.repo} target="_blank" rel="noopener" class="nav-link">
       GitHub<span aria-hidden="true"> ↗</span>
       <span class="sr-only">(opens in a new tab)</span>
     </a>

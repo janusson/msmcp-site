@@ -1,0 +1,316 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Caution from "../components/Caution.astro";
+import {
+  EXAMPLE_ROOT,
+  PIP_COMMAND,
+  PYPI_RELEASE_URL,
+  RELEASE,
+  SERVER_ARGS,
+  SERVER_COMMAND,
+  SOURCE_SYNC_COMMAND,
+  UV_TOOL_COMMAND,
+  UV_URL,
+} from "../data/msmcp.mjs";
+
+const title = "Get started";
+const description = `Install MSMCP ${RELEASE.version} from PyPI, point it at an allowed data root, and connect it to an MCP host over stdio.`;
+
+const outline = [
+  { id: "install", label: "Install" },
+  { id: "root", label: "Allowed data root" },
+  { id: "clients", label: "Client configuration" },
+  { id: "alternatives", label: "Alternative installs" },
+  { id: "troubleshooting", label: "Troubleshooting" },
+];
+
+const claudeConfig = JSON.stringify(
+  {
+    mcpServers: {
+      msmcp: {
+        command: "uvx",
+        args: SERVER_ARGS,
+        env: { MSMCP_ALLOWED_ROOT: EXAMPLE_ROOT },
+      },
+    },
+  },
+  null,
+  2,
+);
+
+const zedConfig = JSON.stringify(
+  {
+    context_servers: {
+      msmcp: {
+        command: "uvx",
+        args: SERVER_ARGS,
+        env: { MSMCP_ALLOWED_ROOT: EXAMPLE_ROOT },
+      },
+    },
+  },
+  null,
+  2,
+);
+
+const troubleshooting = [
+  [
+    "The host reports the server failed to start",
+    "Run the pinned command in a terminal first. A server that starts correctly waits for JSON-RPC input and prints diagnostics to stderr; anything else is a real failure to read.",
+  ],
+  [
+    "uvx: command not found",
+    "The host's PATH is not your shell's PATH. Install uv, then either use the absolute path to uvx in the command field or add it to the environment the host inherits.",
+  ],
+  [
+    "PathEscapeError or InaccessiblePathError",
+    "The requested file resolves outside MSMCP_ALLOWED_ROOT, or it is missing or unreadable. Set the root to a directory that contains both the acquisitions and the libraries, and pass paths inside it.",
+  ],
+  [
+    "UnsupportedFormatError",
+    "Vendor-native files and unsupported library suffixes are refused rather than guessed at. Convert the acquisition to mzML or MGF, and give the library an .msp, .mgf, .sqlite or .db suffix.",
+  ],
+  [
+    "MissingDependencyError",
+    "The optional decoder for that file is not installed: imzML needs the imaging extra, and MS-Numpress arrays need pynumpress. The core mzML/MGF install reads neither.",
+  ],
+  [
+    "A search job is reported as failed after a restart",
+    "Job state lives in the server process. A restarted server has lost the job and must be given a fresh search_library call.",
+  ],
+];
+---
+
+<BaseLayout title={title} description={description} outline={outline}>
+  <section id="install" class="shell pt-12 pb-10">
+    <p class="eyebrow">Get started</p>
+    <h1 class="mt-3 section-heading">Install the pinned release and connect your host.</h1>
+    <p class="mt-4 page-intro">
+      One recommended path: run the published {RELEASE.version} distribution with uvx in an isolated environment,
+      point it at a single data root, then add the same command to your MCP host. Alternatives follow,
+      including a source checkout for the optional extras.
+    </p>
+
+    <div class="mt-7 grid gap-5 lg:grid-cols-2">
+      <div class="card min-w-0 p-5">
+        <h2 class="font-mono text-base font-semibold text-head">1 · Run the pinned server</h2>
+        <p class="mt-2 text-small leading-relaxed text-ink-soft">
+          MSMCP {RELEASE.version} requires Python {RELEASE.python} or later. The command below pins the
+          distribution, and uv resolves it into an isolated environment — nothing is installed into your
+          system Python, and no source checkout is needed for core mzML/MGF work.
+        </p>
+        <div class="terminal mt-3">
+          <div class="terminal-bar"><span class="terminal-title">shell</span></div>
+          <pre
+            class="mono-block p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+            tabindex="0"><code>{SERVER_COMMAND}</code></pre>
+        </div>
+        <p class="mt-3 text-note leading-relaxed text-ink-mute">
+          Requires <a class="prose-link" href={UV_URL} target="_blank" rel="noopener">uv</a>, or any
+          equivalent way to run the published wheel. The distribution is on{" "}
+          <a class="prose-link" href={PYPI_RELEASE_URL} target="_blank" rel="noopener">
+            PyPI as {RELEASE.version}
+          </a>.
+        </p>
+      </div>
+
+      <div class="card min-w-0 p-5">
+        <h2 class="font-mono text-base font-semibold text-head">2 · Health check</h2>
+        <p class="mt-2 text-small leading-relaxed text-ink-soft">
+          Started from a terminal the server waits on stdin for JSON-RPC messages — that is the
+          stdio transport working, not a hang. The real health check is a tool call from the host:
+          ask the assistant to run ping.
+        </p>
+        <pre
+          class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"><code>ping()</code></pre>
+        <p class="mt-3 text-small leading-relaxed text-ink-soft">
+          A healthy server answers with status ok and a message. The imaging-distribution fields
+          describe installed metadata only; null is normal for a core install and does not mean the
+          imzML backend works or is missing.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="root" class="shell scroll-mt-24 pb-14 md:pb-16">
+    <p class="eyebrow">Data boundary</p>
+    <h2 class="mt-3 section-heading">
+      Point MSMCP_ALLOWED_ROOT at your data, not at your home directory.
+    </h2>
+    <div class="mt-4 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
+      <p>
+        Every file-reading tool — summaries, spectrum loads, QC, chromatograms, a search query and
+        the library path itself — is confined to one directory subtree. That subtree should contain
+        the acquisitions you want to inspect and the libraries you want to search, and nothing else.
+      </p>
+      <p>
+        Set it as an absolute path in the host's environment block, not in a shell profile the host
+        may never read. If it is unset, the root defaults to the server process's working directory,
+        which is usually the host's directory rather than your data.
+      </p>
+    </div>
+    <pre
+      class="mono-block mt-4 max-w-3xl p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+      tabindex="0"><code>{`MSMCP_ALLOWED_ROOT=${EXAMPLE_ROOT}`}</code></pre>
+    <div class="mt-5 max-w-3xl">
+      <Caution id="local" label="Deployment boundary" />
+    </div>
+  </section>
+
+  <section id="clients" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">Client configuration</p>
+    <h2 class="mt-3 section-heading">Two verified schemas, one command.</h2>
+    <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
+      Both configurations use the same pinned command as the quickstart and set the same environment
+      variable. Replace the placeholder root with an absolute path of your own; do not copy it
+      literally. The server is a child process of the host, so there is no port, URL or API key.
+    </p>
+
+    <div class="mt-7 grid gap-5 xl:grid-cols-2">
+      <div class="card min-w-0 p-5">
+        <h3 class="text-note font-semibold uppercase tracking-[0.14em] text-ink-mute">
+          Standard mcpServers schema (Claude Desktop and others)
+        </h3>
+        <pre
+          class="mono-block mt-3 p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"><code>{claudeConfig}</code></pre>
+        <p class="mt-3 text-note leading-relaxed text-ink-soft">
+          Hosts that read a JSON file with an <code>mcpServers</code> object take this shape. Keep{
+            " "
+          }
+          <code>uvx</code> on the PATH that host inherits, or give the absolute path as{" "}
+          <code>command</code>. Put environment variables in the server's <code>env</code> block so they
+          belong to that process rather than to your shell.
+        </p>
+      </div>
+
+      <div class="card min-w-0 p-5">
+        <h3 class="text-note font-semibold uppercase tracking-[0.14em] text-ink-mute">
+          Zed (context_servers)
+        </h3>
+        <pre
+          class="mono-block mt-3 p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"><code>{zedConfig}</code></pre>
+        <p class="mt-3 text-note leading-relaxed text-ink-soft">
+          Zed's current schema uses <code>command</code>, <code>args</code> and <code>env</code>;
+          the older nested object form is migrated by Zed on load. The upstream repository also
+          ships a checkout-based <code>uv run msmcp</code> configuration for its own development environment.
+        </p>
+      </div>
+    </div>
+
+    <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
+      For a host not listed here, use its own stdio-server documentation and supply the same
+      command, arguments and environment. Do not expose MSMCP through a network transport: it is
+      designed as a local child process and has no authentication layer of its own.
+    </p>
+  </section>
+
+  <section id="alternatives" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">Alternatives</p>
+    <h2 class="mt-3 section-heading">When you need an extra, or a persistent environment.</h2>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+      <div class="card min-w-0 p-5">
+        <h3 class="font-mono text-base font-semibold text-head">Persistent tool environment</h3>
+        <p class="mt-2 text-small leading-relaxed text-ink-soft">
+          Installing the tool once avoids resolving it on every launch. The version is still pinned.
+        </p>
+        <pre
+          class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"><code>{UV_TOOL_COMMAND}</code></pre>
+        <p class="mt-3 text-small leading-relaxed text-ink-soft">
+          In a virtual environment you manage yourself, the equivalent is:
+        </p>
+        <pre
+          class="mono-block mt-2 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"><code>{PIP_COMMAND}</code></pre>
+      </div>
+
+      <div class="card min-w-0 p-5">
+        <h3 class="font-mono text-base font-semibold text-head">Optional extras</h3>
+        <p class="mt-2 text-small leading-relaxed text-ink-soft">
+          The core install reads mzML and MGF. Everything else is opt-in, and each extra fails
+          closed when it is absent rather than silently degrading.
+        </p>
+        <dl class="mt-3 space-y-2.5 text-note leading-relaxed text-ink-soft">
+          <div>
+            <dt class="font-mono text-ink">msmcp[imaging]</dt>
+            <dd>
+              imzML and .ibd reading through the lowercase imaging <code>massflow</code> distribution.
+              Keep it out of any environment that holds the unrelated analytical MassFlow engine: they
+              share a distribution name.
+            </dd>
+          </div>
+          <div>
+            <dt class="font-mono text-ink">msmcp[chem]</dt>
+            <dd>
+              RDKit, for SMILES input to <code>annotate_isotopes</code>. Explicit formulas work
+              without it.
+            </dd>
+          </div>
+          <div>
+            <dt class="font-mono text-ink">msmcp[ml]</dt>
+            <dd>
+              PyTorch for embedding similarity. DreaMS weights are installed separately from source;
+              LSM-MS2 awaits public weights.
+            </dd>
+          </div>
+          <div>
+            <dt class="font-mono text-ink">pynumpress</dt>
+            <dd>
+              Standalone decoder needed only for MS-Numpress-compressed mzML arrays. zlib works out
+              of the box.
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <details class="disclosure mt-5">
+      <summary>Source checkout, for the extras or to read the code</summary>
+      <div class="disclosure-body">
+        <p class="text-small leading-relaxed text-ink-soft">
+          Upstream develops and tests from a checkout. Clone the repository at the release tag, sync
+          the locked environment, and add the extra you need:
+        </p>
+        <pre
+          class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"><code>{`${SOURCE_SYNC_COMMAND} --extra dev`}</code></pre>
+        <p class="mt-2 text-note leading-relaxed text-ink-mute">
+          Upstream develops and tests from a checkout, and its optional imaging tests run only with
+          that extra installed; without it they skip. A source install is not required to use the
+          server.
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <section id="troubleshooting" class="shell scroll-mt-24 pb-16 md:pb-24">
+    <p class="eyebrow">Troubleshooting</p>
+    <h2 class="mt-3 section-heading">What each failure message means.</h2>
+
+    <dl class="mt-7 space-y-4">
+      {
+        troubleshooting.map(([problem, meaning]) => (
+          <div class="step">
+            <dt class="text-small font-semibold text-head">{problem}</dt>
+            <dd class="mt-1 max-w-3xl text-small leading-relaxed text-ink-soft">{meaning}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <p class="mt-6 max-w-3xl text-small leading-relaxed text-ink-soft">
+      When a message here does not cover your case, the upstream distribution, issue tracker and
+      configuration reference are the authority:{" "}
+      <a class="prose-link" href={PYPI_RELEASE_URL} target="_blank" rel="noopener">
+        PyPI {RELEASE.version}
+      </a>{" "}
+      ·{" "}
+      <a class="prose-link" href={`${RELEASE.repo}/issues`} target="_blank" rel="noopener">
+        GitHub Issues
+      </a>.
+    </p>
+  </section>
+</BaseLayout>

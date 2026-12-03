@@ -21,6 +21,7 @@ jobs:
       vulnerabilities: ${{ steps.audit.outputs.vulnerabilities }}
       live_probe: ${{ steps.live.outcome }}
       build_probe: ${{ steps.build.outcome }}
+      upstream_probe: ${{ steps.upstream.outcome }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,6 +42,10 @@ jobs:
           curl --fail --silent --show-error --location --retry 2 --max-time 30 \
             --output "$RUNNER_TEMP/homepage.html" "https://msmcp.dev/"
           grep --ignore-case --quiet --fixed-strings "MSMCP" "$RUNNER_TEMP/homepage.html"
+      - name: Check site data against the pinned MSMCP release
+        id: upstream
+        if: always()
+        run: make check-upstream
       - name: Capture dependency audit (report only; do not hide advisories)
         id: audit
         if: always()
@@ -66,6 +71,7 @@ jobs:
           CHECK_RESULT: ${{ needs.checks.result }}
           BUILD_PROBE: ${{ needs.checks.outputs.build_probe }}
           LIVE_PROBE: ${{ needs.checks.outputs.live_probe }}
+          UPSTREAM_PROBE: ${{ needs.checks.outputs.upstream_probe }}
           VULNERABILITIES: ${{ needs.checks.outputs.vulnerabilities }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           COMMIT_SHA: ${{ github.sha }}
@@ -78,11 +84,12 @@ jobs:
               `- Checks job: ${process.env.CHECK_RESULT || 'unavailable'}`,
               `- Build/tests: ${process.env.BUILD_PROBE || 'not run'}`,
               `- Live HTTPS/content probe: ${process.env.LIVE_PROBE || 'not run'}`,
+              `- Pinned-release drift check: ${process.env.UPSTREAM_PROBE || 'not run'}`,
               `- npm audit: ${process.env.VULNERABILITIES || 'not available'} (findings need human triage)`,
               `- Main commit checked: \`${process.env.COMMIT_SHA}\``,
               `- [Workflow evidence](${process.env.RUN_URL})`,
               '',
-              'Scope: automated build, npm audit, and HTTPS/content probe only. This does not independently verify TLS-chain details, every link, Dependabot PR compatibility, or production deployment SHA. No dependency changes or merges were performed.'
+              'Scope: automated build, pinned-release drift, npm audit, and HTTPS/content probe only. This does not independently verify TLS-chain details, every link, Dependabot PR compatibility, or production deployment SHA. No dependency changes or merges were performed.'
             ].join('\n');
             await github.rest.issues.createComment({
               ...context.repo,
