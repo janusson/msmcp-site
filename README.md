@@ -96,6 +96,12 @@ directly:
 - **every registered MSMCP tool name still appears**, and the tools reference has
   exactly one `data-tool` row per tool with a call in it, so a renamed or added
   tool cannot drift the page out of sync with the server;
+- **the printed parameter values still match 1.0.2** — one `data-instrument-class`
+  row per class and one `data-env-var` row per variable, each compared
+  cell-by-cell, plus the fourteen canonical adducts compared as an ordered list
+  — so a drifted ppm/Da gate, size cap or default is caught instead of shipping
+  as prose. Like `TOOLS`, these tables must be updated together with the page
+  when it is intentionally migrated to a new MSMCP release;
 - the hero phrasing and the "candidates, not identifications" framing are intact;
 - no `http://` links, `target="_blank"` implies `rel="noopener"`, and no external
   link points outside a small allowlist of trusted hosts;

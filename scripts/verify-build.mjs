@@ -35,16 +35,58 @@ export const TOOLS = [
   "cancel_search",
 ];
 
-export const INSTRUMENT_CLASSES = ["generic", "orbitrap", "tof", "ion_trap", "triple_quad"];
+/**
+ * The page prints numbers the server acts on, so they are a contract, not prose:
+ * a drifted ppm/Da gate, size cap or adduct ships a wrong parameter under a
+ * banner that claims every value is reproducible. Each table is declared here
+ * with the 1.0.2 values (`src/msmcp/instruments.py`, `src/msmcp/tools/chem.py`,
+ * `README.md`) and asserted cell-by-cell against the rendered page.
+ *
+ * These literals are duplicated on purpose, like `TOOLS`: when the page is
+ * intentionally migrated to a new MSMCP release, update them here in the same
+ * change as the page, or the gate will (correctly) reject the new values.
+ *
+ * Instrument-class default tolerances (`src/msmcp/instruments.py`).
+ */
+export const INSTRUMENT_CLASS_DEFAULTS = [
+  { name: "generic", precursor: "5.0 ppm", ms2: "0.02 Da", snr: "5 / 20" },
+  { name: "orbitrap", precursor: "5.0 ppm", ms2: "0.01 Da", snr: "5 / 20" },
+  { name: "tof", precursor: "15.0 ppm", ms2: "0.05 Da", snr: "5 / 20" },
+  { name: "ion_trap", precursor: "0.5 Da", ms2: "0.5 Da", snr: "5 / 20" },
+  { name: "triple_quad", precursor: "0.7 Da", ms2: "0.7 Da", snr: "5 / 20" },
+];
 
-export const ENV_VARS = [
-  "MSMCP_ALLOWED_ROOT",
-  "MSMCP_MAX_FILE_SIZE_BYTES",
-  "MSMCP_MAX_SPECTRA",
-  "MSMCP_MAX_REFERENCES",
-  "MSMCP_MAX_TOTAL_BYTES",
-  "MSMCP_REFERENCE_TTL_SECONDS",
-  "MSMCP_EMBEDDING_BACKEND",
+export const INSTRUMENT_CLASSES = INSTRUMENT_CLASS_DEFAULTS.map((c) => c.name);
+
+/** Core environment variables and their documented 1.0.2 defaults (`README.md`). */
+export const ENV_VAR_DEFAULTS = [
+  { name: "MSMCP_ALLOWED_ROOT", defaultVal: "process working directory" },
+  { name: "MSMCP_MAX_FILE_SIZE_BYTES", defaultVal: "500 MiB" },
+  { name: "MSMCP_MAX_SPECTRA", defaultVal: "1000" },
+  { name: "MSMCP_MAX_REFERENCES", defaultVal: "128" },
+  { name: "MSMCP_MAX_TOTAL_BYTES", defaultVal: "512 MiB" },
+  { name: "MSMCP_REFERENCE_TTL_SECONDS", defaultVal: "3600" },
+  { name: "MSMCP_EMBEDDING_BACKEND", defaultVal: "real" },
+];
+
+export const ENV_VARS = ENV_VAR_DEFAULTS.map((v) => v.name);
+
+/** The 14 canonical adducts `predict_adduct_offset` supports in 1.0.2. */
+export const ADDUCTS = [
+  "[M+H]+",
+  "[M+Na]+",
+  "[M+K]+",
+  "[M+NH4]+",
+  "[M+H-H2O]+",
+  "[M+2H]2+",
+  "[M+3H]3+",
+  "[M+2Na-H]+",
+  "[M-H]-",
+  "[M+Cl]-",
+  "[M+HCOO]-",
+  "[M+CH3COO]-",
+  "[M-H2O-H]-",
+  "[M+Na-2H]-",
 ];
 
 export const MAJOR_SECTIONS = ["top", "example", "why", "get-started", "tools", "docs"];
@@ -263,11 +305,127 @@ export function analyzeHtml(html) {
     missingClasses.join(", "),
   );
 
+  // Values, not just names.  Each table row is parsed into its cells and
+  // compared cell-by-cell, so a value copied into the wrong row, a changed
+  // unit, a missing or duplicated row, or a value that merely *contains* the
+  // expected text (e.g. "1280" for "128") is rejected rather than matched.
+  const cellText = (fragment) =>
+    fragment
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  const dataRows = (attr) =>
+    [...html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)]
+      .map((match) => {
+        const tagAttrs = /<tr\b([^>]*)>/i.exec(match[0])?.[1] ?? "";
+        const key = new RegExp(`(?:^|\\s)${attr}="([^"]+)"`, "i").exec(tagAttrs)?.[1];
+        if (key === undefined) return undefined;
+        return {
+          key,
+          cells: [...match[0].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((cell) =>
+            cellText(cell[1]),
+          ),
+        };
+      })
+      .filter(Boolean);
+
+  const classRows = dataRows("data-instrument-class");
+  const classProblems = [];
+  if (classRows.length !== INSTRUMENT_CLASS_DEFAULTS.length) {
+    classProblems.push(
+      `found ${classRows.length} class rows, expected ${INSTRUMENT_CLASS_DEFAULTS.length}`,
+    );
+  }
+  for (const expected of INSTRUMENT_CLASS_DEFAULTS) {
+    const rows = classRows.filter((row) => row.key === expected.name);
+    if (rows.length !== 1) {
+      classProblems.push(`${expected.name}: ${rows.length} rows`);
+      continue;
+    }
+    // The first cell carries the class name plus its descriptive note.
+    const classCell = rows[0].cells[0] ?? "";
+    if (!new RegExp(`^${expected.name}(?:\\s|$)`).test(classCell)) {
+      classProblems.push(`${expected.name}: unexpected label cell "${classCell}"`);
+    }
+    // The tolerance and SNR cells follow the class-name cell.
+    [expected.precursor, expected.ms2, expected.snr].forEach((want, i) => {
+      const got = rows[0].cells[i + 1];
+      if (got !== want)
+        classProblems.push(`${expected.name}: expected "${want}", got "${got ?? ""}"`);
+    });
+  }
+  for (const row of classRows) {
+    if (!INSTRUMENT_CLASS_DEFAULTS.some((c) => c.name === row.key)) {
+      classProblems.push(`unexpected class row "${row.key}"`);
+    }
+  }
+  check(
+    `instrument-class tolerance cells match the 1.0.2 defaults (${INSTRUMENT_CLASS_DEFAULTS.length} rows)`,
+    classProblems.length === 0,
+    classProblems.join("; "),
+  );
+
   const missingEnvVars = ENV_VARS.filter((v) => !html.includes(v));
   check(
     `core configuration variables are documented (${ENV_VARS.length} checked)`,
     missingEnvVars.length === 0,
     missingEnvVars.join(", "),
+  );
+
+  const envRows = dataRows("data-env-var");
+  const envProblems = [];
+  if (envRows.length !== ENV_VAR_DEFAULTS.length) {
+    envProblems.push(`found ${envRows.length} variable rows, expected ${ENV_VAR_DEFAULTS.length}`);
+  }
+  for (const expected of ENV_VAR_DEFAULTS) {
+    const rows = envRows.filter((row) => row.key === expected.name);
+    if (rows.length !== 1) {
+      envProblems.push(`${expected.name}: ${rows.length} rows`);
+      continue;
+    }
+    const [name, defaultVal] = rows[0].cells;
+    if (name !== expected.name) envProblems.push(`${expected.name}: name cell is "${name ?? ""}"`);
+    if (defaultVal !== expected.defaultVal) {
+      envProblems.push(
+        `${expected.name}: expected default "${expected.defaultVal}", got "${defaultVal ?? ""}"`,
+      );
+    }
+  }
+  for (const row of envRows) {
+    if (!ENV_VAR_DEFAULTS.some((v) => v.name === row.key)) {
+      envProblems.push(`unexpected variable row "${row.key}"`);
+    }
+  }
+  check(
+    `configuration default cells match the documented 1.0.2 values (${ENV_VAR_DEFAULTS.length} rows)`,
+    envProblems.length === 0,
+    envProblems.join("; "),
+  );
+
+  // `predict_adduct_offset` prints one sentence enumerating the adducts; read the
+  // list between its label and its full stop and compare it as a sequence, so a
+  // missing, duplicated, reordered or substituted adduct fails.
+  const adductProblems = [];
+  const adductLabel = "canonical adducts:";
+  const adductIdx = html.indexOf(adductLabel);
+  if (adductIdx === -1) {
+    adductProblems.push(`no "${adductLabel}" list found`);
+  } else {
+    const list = html.slice(adductIdx + adductLabel.length).split(".", 1)[0];
+    const listed = list.match(/\[M[^\]\s]*\][0-9]*[+-]/g) ?? [];
+    if (listed.length !== ADDUCTS.length) {
+      adductProblems.push(`listed ${listed.length} adducts, expected ${ADDUCTS.length}`);
+    }
+    ADDUCTS.forEach((adduct, i) => {
+      if (listed[i] !== adduct) {
+        adductProblems.push(`position ${i + 1}: expected ${adduct}, got ${listed[i] ?? "(none)"}`);
+      }
+    });
+  }
+  check(
+    `the ${ADDUCTS.length} canonical adducts are listed exactly, in order`,
+    adductProblems.length === 0,
+    adductProblems.join("; "),
   );
 
   check(

@@ -674,7 +674,7 @@ const docs = [
             <tbody class="font-mono">
               {
                 instrumentClasses.map((ic) => (
-                  <tr class="border-t border-line-soft">
+                  <tr class="border-t border-line-soft" data-instrument-class={ic.name}>
                     <td class="py-2 pr-3">
                       <div class="text-head">{ic.name}</div>
                       <div class="font-sans text-note text-ink-mute">{ic.note}</div>
@@ -865,7 +865,7 @@ const docs = [
           <tbody>
             {
               envVars.map((v) => (
-                <tr class="border-t border-line-soft">
+                <tr class="border-t border-line-soft" data-env-var={v.name}>
                   <td class="py-2 pr-4 font-mono text-head whitespace-nowrap">{v.name}</td>
                   <td class="py-2 pr-4 font-mono text-accent-ink whitespace-nowrap">
                     {v.defaultVal}

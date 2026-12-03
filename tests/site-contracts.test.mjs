@@ -4,10 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import {
+  ADDUCTS,
   CANONICAL_ORIGIN,
-  ENV_VARS,
+  ENV_VAR_DEFAULTS,
+  INSTRUMENT_CLASS_DEFAULTS,
   INSTALL_COMMAND,
-  INSTRUMENT_CLASSES,
   MAJOR_SECTIONS,
   TOOLS,
   analyzeDist,
@@ -47,6 +48,15 @@ function buildValidHtmlFixture() {
     },
   }).replaceAll('"', "&quot;");
 
+  const instrumentRows = INSTRUMENT_CLASS_DEFAULTS.map(
+    (ic) =>
+      `<tr data-instrument-class="${ic.name}"><td>${ic.name}</td><td>${ic.precursor}</td><td>${ic.ms2}</td><td>${ic.snr}</td></tr>`,
+  ).join("");
+  const envRows = ENV_VAR_DEFAULTS.map(
+    (v) =>
+      `<tr data-env-var="${v.name}"><td>${v.name}</td><td>${v.defaultVal}</td><td>effect</td></tr>`,
+  ).join("");
+
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -81,13 +91,14 @@ function buildValidHtmlFixture() {
       </section>
       <section id="why">
         <h2>Why MSMCP</h2>
-        <p>Classes: ${INSTRUMENT_CLASSES.join(", ")}.</p>
+        <table>${instrumentRows}</table>
       </section>
       <section id="get-started">
         <h2>Get started</h2>
         <pre><code>${zedConfig}</code></pre>
         <pre><code>${mcpConfig}</code></pre>
-        <p>Variables: ${ENV_VARS.join(", ")}</p>
+        <p>${ADDUCTS.length} canonical adducts: ${ADDUCTS.join(", ")}.</p>
+        <table>${envRows}</table>
       </section>
       <section id="tools">
         <h2>Tools</h2>
@@ -269,6 +280,89 @@ describe("analyzeHtml security & contract regressions", () => {
     const failures = getFailureNames(mutated);
     assert.ok(failures.some((n) => n.includes("tools table has one row per tool")));
     assert.ok(failures.some((n) => n.includes("under 120 KB")));
+  });
+
+  const TOLERANCE_CELLS = "instrument-class tolerance cells";
+  const DEFAULT_CELLS = "configuration default cells";
+  const ADDUCT_LIST = "canonical adducts are listed exactly";
+
+  const ofToF =
+    '<tr data-instrument-class="tof"><td>tof</td><td>15.0 ppm</td><td>0.05 Da</td><td>5 / 20</td></tr>';
+  const failed = (html, name) => getFailureNames(html).some((n) => n.includes(name));
+
+  it("rejects a drifted instrument tolerance value", () => {
+    const mutated = buildValidHtmlFixture().replace(
+      "<td>tof</td><td>15.0 ppm</td><td>0.05 Da</td>",
+      "<td>tof</td><td>15.0 ppm</td><td>0.10 Da</td>",
+    );
+    assert.ok(failed(mutated, TOLERANCE_CELLS));
+  });
+
+  it("rejects a changed tolerance unit", () => {
+    const mutated = buildValidHtmlFixture().replace(
+      "<td>orbitrap</td><td>5.0 ppm</td><td>0.01 Da</td>",
+      "<td>orbitrap</td><td>5.0 ppm</td><td>0.01 ppm</td>",
+    );
+    assert.ok(failed(mutated, TOLERANCE_CELLS));
+  });
+
+  it("rejects a tolerance copied into the wrong row", () => {
+    // "0.02 Da" is the generic default and also appears in generic's own row.
+    const mutated = buildValidHtmlFixture().replace(
+      "<td>orbitrap</td><td>5.0 ppm</td><td>0.01 Da</td>",
+      "<td>orbitrap</td><td>5.0 ppm</td><td>0.02 Da</td>",
+    );
+    assert.ok(failed(mutated, TOLERANCE_CELLS));
+  });
+
+  it("rejects a tolerance cell that only contains the expected value", () => {
+    const mutated = buildValidHtmlFixture().replace(
+      "<td>tof</td><td>15.0 ppm</td><td>0.05 Da</td>",
+      "<td>tof</td><td>15.0 ppm</td><td>0.050 Da</td>",
+    );
+    assert.ok(failed(mutated, TOLERANCE_CELLS));
+  });
+
+  it("rejects a table-row key paired with another class label", () => {
+    const mutated = buildValidHtmlFixture().replace(
+      'data-instrument-class="orbitrap"><td>orbitrap</td>',
+      'data-instrument-class="orbitrap"><td>generic</td>',
+    );
+    assert.ok(failed(mutated, TOLERANCE_CELLS));
+  });
+
+  it("rejects a missing or duplicated instrument-class row", () => {
+    assert.ok(failed(buildValidHtmlFixture().replace(ofToF, ""), TOLERANCE_CELLS));
+    assert.ok(failed(buildValidHtmlFixture().replace(ofToF, `${ofToF}${ofToF}`), TOLERANCE_CELLS));
+  });
+
+  it("rejects a config default that only contains the expected value as a substring", () => {
+    const mutated = buildValidHtmlFixture()
+      .replace(
+        "<td>MSMCP_MAX_REFERENCES</td><td>128</td>",
+        "<td>MSMCP_MAX_REFERENCES</td><td>1280</td>",
+      )
+      .replace(
+        "<td>MSMCP_MAX_SPECTRA</td><td>1000</td>",
+        "<td>MSMCP_MAX_SPECTRA</td><td>10000</td>",
+      );
+    assert.ok(failed(mutated, DEFAULT_CELLS));
+  });
+
+  it("rejects a missing or duplicated environment row", () => {
+    const row =
+      '<tr data-env-var="MSMCP_MAX_REFERENCES"><td>MSMCP_MAX_REFERENCES</td><td>128</td><td>effect</td></tr>';
+    assert.ok(failed(buildValidHtmlFixture().replace(row, ""), DEFAULT_CELLS));
+    assert.ok(failed(buildValidHtmlFixture().replace(row, `${row}${row}`), DEFAULT_CELLS));
+  });
+
+  it("rejects a missing, duplicated, substituted or reordered adduct", () => {
+    assert.ok(failed(buildValidHtmlFixture().replace("[M+Na-2H]-", ""), ADDUCT_LIST));
+    assert.ok(failed(buildValidHtmlFixture().replace("[M+K]+, ", "[M+K]+, [M+K]+, "), ADDUCT_LIST));
+    assert.ok(failed(buildValidHtmlFixture().replace("[M+Cl]-", "[M+Cl]+"), ADDUCT_LIST));
+    assert.ok(
+      failed(buildValidHtmlFixture().replace("[M+H]+, [M+Na]+", "[M+Na]+, [M+H]+"), ADDUCT_LIST),
+    );
   });
 });
 
