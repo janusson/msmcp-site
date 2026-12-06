@@ -85,31 +85,38 @@ const troubleshooting = [
     <p class="eyebrow">Get started</p>
     <h1 class="mt-3 section-heading">Install the pinned release and connect your host.</h1>
     <p class="mt-4 page-intro">
-      One recommended path: run the published {RELEASE.version} distribution with uvx in an isolated environment,
-      point it at a single data root, then add the same command to your MCP host. Alternatives follow,
-      including a source checkout for the optional extras.
+      One recommended path: run the published {RELEASE.version} distribution with uvx in an isolated
+      environment, point it at a single data root, then add the same command to your MCP host.
+      Alternatives follow, including a source checkout for the optional extras.
     </p>
 
     <div class="mt-7 grid gap-5 lg:grid-cols-2">
       <div class="card min-w-0 p-5">
         <h2 class="font-mono text-base font-semibold text-head">1 · Run the pinned server</h2>
         <p class="mt-2 text-small leading-relaxed text-ink-soft">
-          MSMCP {RELEASE.version} requires Python {RELEASE.python} or later. The command below pins the
-          distribution, and uv resolves it into an isolated environment — nothing is installed into your
-          system Python, and no source checkout is needed for core mzML/MGF work.
+          MSMCP {RELEASE.version} requires Python {RELEASE.python} or later. The command below pins
+          the distribution, and uv resolves it into an isolated environment — nothing is installed
+          into your system Python, and no source checkout is needed for core mzML/MGF work.
         </p>
         <div class="terminal mt-3">
-          <div class="terminal-bar"><span class="terminal-title">shell</span></div>
+          <div class="terminal-bar">
+            <span class="terminal-title">shell</span>
+          </div>
           <pre
             class="mono-block p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-            tabindex="0"><code>{SERVER_COMMAND}</code></pre>
+            tabindex="0"
+          ><code>{SERVER_COMMAND}</code></pre>
         </div>
         <p class="mt-3 text-note leading-relaxed text-ink-mute">
-          Requires <a class="prose-link" href={UV_URL} target="_blank" rel="noopener">uv</a>, or any
-          equivalent way to run the published wheel. The distribution is on{" "}
+          Requires{" "}
+          <a class="prose-link" href={UV_URL} target="_blank" rel="noopener">
+            uv
+          </a>
+          , or any equivalent way to run the published wheel. The distribution is on{" "}
           <a class="prose-link" href={PYPI_RELEASE_URL} target="_blank" rel="noopener">
             PyPI as {RELEASE.version}
-          </a>.
+          </a>
+          .
         </p>
       </div>
 
@@ -122,7 +129,8 @@ const troubleshooting = [
         </p>
         <pre
           class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>ping()</code></pre>
+          tabindex="0"
+        ><code>ping()</code></pre>
         <p class="mt-3 text-small leading-relaxed text-ink-soft">
           A healthy server answers with status ok and a message. The imaging-distribution fields
           describe installed metadata only; null is normal for a core install and does not mean the
@@ -151,7 +159,8 @@ const troubleshooting = [
     </div>
     <pre
       class="mono-block mt-4 max-w-3xl p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-      tabindex="0"><code>{`MSMCP_ALLOWED_ROOT=${EXAMPLE_ROOT}`}</code></pre>
+      tabindex="0"
+    ><code>{`MSMCP_ALLOWED_ROOT=${EXAMPLE_ROOT}`}</code></pre>
     <div class="mt-5 max-w-3xl">
       <Caution id="local" label="Deployment boundary" />
     </div>
@@ -173,14 +182,13 @@ const troubleshooting = [
         </h3>
         <pre
           class="mono-block mt-3 p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>{claudeConfig}</code></pre>
+          tabindex="0"
+        ><code>{claudeConfig}</code></pre>
         <p class="mt-3 text-note leading-relaxed text-ink-soft">
-          Hosts that read a JSON file with an <code>mcpServers</code> object take this shape. Keep{
-            " "
-          }
+          Hosts that read a JSON file with an <code>mcpServers</code> object take this shape. Keep{" "}
           <code>uvx</code> on the PATH that host inherits, or give the absolute path as{" "}
-          <code>command</code>. Put environment variables in the server's <code>env</code> block so they
-          belong to that process rather than to your shell.
+          <code>command</code>. Put environment variables in the server's <code>env</code> block so
+          they belong to that process rather than to your shell.
         </p>
       </div>
 
@@ -190,11 +198,13 @@ const troubleshooting = [
         </h3>
         <pre
           class="mono-block mt-3 p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>{zedConfig}</code></pre>
+          tabindex="0"
+        ><code>{zedConfig}</code></pre>
         <p class="mt-3 text-note leading-relaxed text-ink-soft">
           Zed's current schema uses <code>command</code>, <code>args</code> and <code>env</code>;
           the older nested object form is migrated by Zed on load. The upstream repository also
-          ships a checkout-based <code>uv run msmcp</code> configuration for its own development environment.
+          ships a checkout-based <code>uv run msmcp</code> configuration for its own development
+          environment.
         </p>
       </div>
     </div>
@@ -218,13 +228,15 @@ const troubleshooting = [
         </p>
         <pre
           class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>{UV_TOOL_COMMAND}</code></pre>
+          tabindex="0"
+        ><code>{UV_TOOL_COMMAND}</code></pre>
         <p class="mt-3 text-small leading-relaxed text-ink-soft">
           In a virtual environment you manage yourself, the equivalent is:
         </p>
         <pre
           class="mono-block mt-2 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>{PIP_COMMAND}</code></pre>
+          tabindex="0"
+        ><code>{PIP_COMMAND}</code></pre>
       </div>
 
       <div class="card min-w-0 p-5">
@@ -237,9 +249,9 @@ const troubleshooting = [
           <div>
             <dt class="font-mono text-ink">msmcp[imaging]</dt>
             <dd>
-              imzML and .ibd reading through the lowercase imaging <code>massflow</code> distribution.
-              Keep it out of any environment that holds the unrelated analytical MassFlow engine: they
-              share a distribution name.
+              imzML and .ibd reading through the lowercase imaging <code>massflow</code>{" "}
+              distribution. Keep it out of any environment that holds the unrelated analytical
+              MassFlow engine: they share a distribution name.
             </dd>
           </div>
           <div>
@@ -276,7 +288,8 @@ const troubleshooting = [
         </p>
         <pre
           class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>{`${SOURCE_SYNC_COMMAND} --extra dev`}</code></pre>
+          tabindex="0"
+        ><code>{`${SOURCE_SYNC_COMMAND} --extra dev`}</code></pre>
         <p class="mt-2 text-note leading-relaxed text-ink-mute">
           Upstream develops and tests from a checkout, and its optional imaging tests run only with
           that extra installed; without it they skip. A source install is not required to use the
@@ -291,14 +304,12 @@ const troubleshooting = [
     <h2 class="mt-3 section-heading">What each failure message means.</h2>
 
     <dl class="mt-7 space-y-4">
-      {
-        troubleshooting.map(([problem, meaning]) => (
-          <div class="step">
-            <dt class="text-small font-semibold text-head">{problem}</dt>
-            <dd class="mt-1 max-w-3xl text-small leading-relaxed text-ink-soft">{meaning}</dd>
-          </div>
-        ))
-      }
+      {troubleshooting.map(([problem, meaning]) => (
+        <div class="step">
+          <dt class="text-small font-semibold text-head">{problem}</dt>
+          <dd class="mt-1 max-w-3xl text-small leading-relaxed text-ink-soft">{meaning}</dd>
+        </div>
+      ))}
     </dl>
 
     <p class="mt-6 max-w-3xl text-small leading-relaxed text-ink-soft">
@@ -310,7 +321,8 @@ const troubleshooting = [
       ·{" "}
       <a class="prose-link" href={`${RELEASE.repo}/issues`} target="_blank" rel="noopener">
         GitHub Issues
-      </a>.
+      </a>
+      .
     </p>
   </section>
 </BaseLayout>

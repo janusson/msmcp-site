@@ -45,10 +45,7 @@ const outline = [
       aria-label="Acquisition format compatibility"
     >
       <table class="data-table">
-        <caption
-          >Acquisition formats at MSMCP {RELEASE.version}, with the reader and validation status of
-          each</caption
-        >
+        <caption>{`Acquisition formats at MSMCP ${RELEASE.version}, with the reader and validation status of each`}</caption>
         <thead>
           <tr>
             <th scope="col">Format</th>
@@ -58,41 +55,38 @@ const outline = [
           </tr>
         </thead>
         <tbody>
-          {
-            ACQUISITION_FORMATS.map((format) => (
-              <tr data-acquisition-format={format.id}>
-                <td class="whitespace-nowrap font-mono text-head">{format.extension}</td>
-                <td class="text-ink-soft">{format.reader}</td>
-                <td class="text-ink-soft">{format.support}</td>
-                <td>
-                  <StatusBadge status={format.validation} />
-                </td>
-              </tr>
-            ))
-          }
+          {ACQUISITION_FORMATS.map((format) => (
+            <tr data-acquisition-format={format.id}>
+              <td class="whitespace-nowrap font-mono text-head">{format.extension}</td>
+              <td class="text-ink-soft">{format.reader}</td>
+              <td class="text-ink-soft">{format.support}</td>
+              <td>
+                <StatusBadge status={format.validation} />
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
 
     <dl class="mt-5 grid gap-3 md:grid-cols-2">
-      {
-        ACQUISITION_FORMATS.map((format) => (
-          <div class="card min-w-0 p-4">
-            <dt class="font-mono text-note text-head">{format.extension}</dt>
-            <dd class="mt-1 text-note leading-relaxed text-ink-soft">{format.notes}</dd>
-          </div>
-        ))
-      }
+      {ACQUISITION_FORMATS.map((format) => (
+        <div class="card min-w-0 p-4">
+          <dt class="font-mono text-note text-head">{format.extension}</dt>
+          <dd class="mt-1 text-note leading-relaxed text-ink-soft">{format.notes}</dd>
+        </div>
+      ))}
     </dl>
 
     <div class="mt-6 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
       <p>
-        Compressed variants are first-class: <code>.mzML.gz</code> and <code>.mgf.gz</code> are read directly,
-        and the file-size ceiling is enforced against the inflated bytes rather than the compressed size.
+        Compressed variants are first-class: <code>.mzML.gz</code> and <code>.mgf.gz</code> are read
+        directly, and the file-size ceiling is enforced against the inflated bytes rather than the
+        compressed size.
       </p>
       <p>
-        <code>extract_chromatograms</code> is stricter than the other readers: it accepts mzML and mzML.gz
-        only, because the structured trace schema is defined over mzML scan semantics.
+        <code>extract_chromatograms</code> is stricter than the other readers: it accepts mzML and
+        mzML.gz only, because the structured trace schema is defined over mzML scan semantics.
       </p>
     </div>
   </section>
@@ -108,8 +102,7 @@ const outline = [
       aria-label="Spectral library format compatibility"
     >
       <table class="data-table">
-        <caption>Spectral-library formats read by search_library at MSMCP {RELEASE.version}</caption
-        >
+        <caption>{`Spectral-library formats read by search_library at MSMCP ${RELEASE.version}`}</caption>
         <thead>
           <tr>
             <th scope="col">Format</th>
@@ -119,42 +112,37 @@ const outline = [
           </tr>
         </thead>
         <tbody>
-          {
-            LIBRARY_FORMATS.map((format) => (
-              <tr data-library-format={format.id}>
-                <td class="whitespace-nowrap font-mono text-head">{format.extension}</td>
-                <td class="text-ink-soft">{format.reader}</td>
-                <td class="text-ink-soft">{format.support}</td>
-                <td>
-                  <StatusBadge status={format.validation} />
-                </td>
-              </tr>
-            ))
-          }
+          {LIBRARY_FORMATS.map((format) => (
+            <tr data-library-format={format.id}>
+              <td class="whitespace-nowrap font-mono text-head">{format.extension}</td>
+              <td class="text-ink-soft">{format.reader}</td>
+              <td class="text-ink-soft">{format.support}</td>
+              <td>
+                <StatusBadge status={format.validation} />
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
 
     <dl class="mt-5 grid gap-3 md:grid-cols-2">
-      {
-        LIBRARY_FORMATS.map((format) => (
-          <div class="card min-w-0 p-4">
-            <dt class="font-mono text-note text-head">{format.extension}</dt>
-            <dd class="mt-1 text-note leading-relaxed text-ink-soft">{format.notes}</dd>
-          </div>
-        ))
-      }
+      {LIBRARY_FORMATS.map((format) => (
+        <div class="card min-w-0 p-4">
+          <dt class="font-mono text-note text-head">{format.extension}</dt>
+          <dd class="mt-1 text-note leading-relaxed text-ink-soft">{format.notes}</dd>
+        </div>
+      ))}
     </dl>
 
     <div class="mt-6 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
       <p>
         The SQLite option expects the documented two-table schema, a checkpointed database and no
-        sidecar files. Upstream publishes a script that builds it from an existing text library:{
-          " "
-        }
+        sidecar files. Upstream publishes a script that builds it from an existing text library:{" "}
         <a class="prose-link" href={UPSTREAM_DOCS.sqliteSchema} target="_blank" rel="noopener">
           docs/sqlite_schema.md
-        </a>.
+        </a>
+        .
       </p>
       <p>
         A library path is resolved through the same security policy as the acquisition. A path
@@ -162,9 +150,9 @@ const outline = [
         refused before a job is dispatched — it is never silently substituted.
       </p>
       <p>
-        A path with <em>no</em> reader falls back to a deterministic synthetic library seeded from the
-        path string. The dispatch reply and the report name that fallback ahead of any hit table, so a
-        synthetic search cannot be mistaken for a real one.
+        A path with <em>no</em> reader falls back to a deterministic synthetic library seeded from
+        the path string. The dispatch reply and the report name that fallback ahead of any hit
+        table, so a synthetic search cannot be mistaken for a real one.
       </p>
     </div>
   </section>
@@ -192,8 +180,10 @@ const outline = [
       <p>
         Because of that, the instrument class is an assumption you supply, not a property MSMCP
         reads from your file. The{" "}
-        <a class="prose-link" href="/interpretation/#assumptions">interpretation guide</a> explains what
-        that means for a result.
+        <a class="prose-link" href="/interpretation/#assumptions">
+          interpretation guide
+        </a>{" "}
+        explains what that means for a result.
       </p>
     </div>
   </section>
@@ -204,13 +194,16 @@ const outline = [
     <div class="mt-5 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
       <p>
         Every format in the matrices above is <em>supported</em>: it has a reader that runs and
-        produces the common spectrum type. Only a narrower set of paths is <em>validated</em> against
-        evidence MSMCP did not generate. The two columns are deliberately separate, because a file that
-        opens is not a file whose decoding has been independently confirmed.
+        produces the common spectrum type. Only a narrower set of paths is <em>validated</em>{" "}
+        against evidence MSMCP did not generate. The two columns are deliberately separate, because
+        a file that opens is not a file whose decoding has been independently confirmed.
       </p>
       <p>
         The full evidence, tolerances and limitations for each reader are on the{" "}
-        <a class="prose-link" href="/validation/">validation page</a> and in{" "}
+        <a class="prose-link" href="/validation/">
+          validation page
+        </a>{" "}
+        and in{" "}
         <a
           class="prose-link"
           href={githubBlob("SCIENTIFIC_VALIDATION.md")}
@@ -218,7 +211,8 @@ const outline = [
           rel="noopener"
         >
           SCIENTIFIC_VALIDATION.md
-        </a>.
+        </a>
+        .
       </p>
     </div>
   </section>

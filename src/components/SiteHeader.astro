@@ -12,22 +12,18 @@ const isCurrent = (path: string) => (path === "/" ? pathname === "/" : pathname.
   <nav class="shell flex flex-wrap items-center gap-x-5 gap-y-1 py-3" aria-label="Primary">
     <a href="/" class="mr-auto flex items-baseline gap-2 text-ink hover:text-accent-ink">
       <span class="font-mono text-lead font-semibold tracking-tight text-head">MSMCP</span>
-      <span class="hidden text-note text-ink-mute sm:inline">
-        MCP server for mass spectrometry
-      </span>
+      <span class="hidden text-note text-ink-mute sm:inline">MCP server for mass spectrometry</span>
     </a>
 
-    {
-      ROUTES.map((route) => (
-        <a
-          href={route.path}
-          aria-current={isCurrent(route.path) ? "page" : undefined}
-          class:list={["nav-link", isCurrent(route.path) && "nav-link-current"]}
-        >
-          {route.label}
-        </a>
-      ))
-    }
+    {ROUTES.map((route) => (
+      <a
+        href={route.path}
+        aria-current={isCurrent(route.path) ? "page" : undefined}
+        class:list={["nav-link", isCurrent(route.path) && "nav-link-current"]}
+      >
+        {route.label}
+      </a>
+    ))}
 
     <a href={RELEASE.repo} target="_blank" rel="noopener" class="nav-link">
       GitHub<span aria-hidden="true"> ↗</span>
