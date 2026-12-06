@@ -217,6 +217,14 @@ shasum -a 256 /tmp/MSMCP-1.0.2/examples/caffeine_spectrum.mgf \
 Copy any changed values into `VALUES`, then run `make all`. If a value changes
 without an intentional release bump, the build fails before the site ships.
 
+### Headless verification path
+
+`/get-started/` documents an optional stdio smoke test for hosts that have no desktop:
+a CI container or a remote shell. The pinned release ships no headless script of its
+own, so the page quotes a minimal standard-library client instead. Its captured output
+uses the same `VALUES.caffeine` numbers asserted above, so a release change that moves
+them breaks the build rather than the page.
+
 ## Updating the pinned release
 
 1. Read the new tag: `pyproject.toml`, `CHANGELOG.md`, `SCIENTIFIC_VALIDATION.md`,

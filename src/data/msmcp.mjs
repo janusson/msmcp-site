@@ -56,6 +56,9 @@ export const UV_URL = "https://docs.astral.sh/uv/";
 export const githubBlob = (filePath) => `${RELEASE.repo}/blob/${RELEASE.version}/${filePath}`;
 /** A directory in this release. */
 export const githubTree = (treePath) => `${RELEASE.repo}/tree/${RELEASE.version}/${treePath}`;
+/** A file in this release served raw, so `curl` fetches the tagged bytes. */
+export const githubRaw = (filePath) =>
+  `${RELEASE.repo.replace("https://github.com", "https://raw.githubusercontent.com")}/${RELEASE.version}/${filePath}`;
 
 /**
  * Upstream documents that are pinned by version and referenced from the site.
@@ -812,7 +815,7 @@ export const CAUTIONS = [
   {
     id: "synthetic",
     text: "The shipped caffeine files are fabricated demonstration spectra; they exercise the search mechanics, not analytical performance.",
-    pages: ["index.html", "workflows/index.html"],
+    pages: ["index.html", "workflows/index.html", "get-started/index.html"],
   },
   {
     id: "tests",

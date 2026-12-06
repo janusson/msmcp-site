@@ -384,8 +384,10 @@ export function analyzePage(html, route) {
   const visible = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "");
   const welded = [];
   for (const re of [
-    new RegExp(`[A-Za-z0-9,.;:)\]]<(?:${INLINE})\\b[^>]*>(?=[A-Za-z0-9])`, "g"),
-    new RegExp(`[A-Za-z0-9]<\\/(?:${INLINE})>(?=[A-Za-z0-9])`, "g"),
+    // `foo<a …>bar` and `foo,<code>bar`: text touching an opening inline tag.
+    new RegExp(String.raw`[A-Za-z0-9,.;:)\]-]<(?:${INLINE})\b[^>]*>(?=[A-Za-z0-9])`, "g"),
+    // `foo</code>bar`: text touching a closing inline tag.
+    new RegExp(String.raw`[A-Za-z0-9]</(?:${INLINE})>(?=[A-Za-z0-9])`, "g"),
   ]) {
     // Deliberately not scanned: `foo</span><code>bar`, where two inline elements
     // touch with no text between them. Whether those words weld is a layout
