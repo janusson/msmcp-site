@@ -15,8 +15,8 @@ import {
     <div class="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
       <div class="max-w-md">
         <p>
-          <span class="font-mono font-semibold text-head">MSMCP</span> — Model Context Protocol server
-          for computational mass spectrometry. MIT licensed, © 2026 Eric Janusson.
+          <span class="font-mono font-semibold text-head">MSMCP</span> — Model Context Protocol
+          server for computational mass spectrometry. MIT licensed, © 2026 Eric Janusson.
         </p>
         <p class="mt-1 font-mono text-note">
           Documents release {RELEASE.version} (tagged {RELEASE.taggedAt}).
@@ -27,18 +27,32 @@ import {
       </div>
 
       <nav class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Site">
-        {ROUTES.map((route) => <a href={route.path}>{route.label}</a>)}
+        {ROUTES.map((route) => (
+          <a href={route.path}>{route.label}</a>
+        ))}
       </nav>
     </div>
 
     <div class="mt-6 border-t border-line-soft pt-5">
       <nav class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Upstream">
-        <a href={RELEASE.repo} target="_blank" rel="noopener">Source ↗</a>
-        <a href={RELEASE_NOTES_URL} target="_blank" rel="noopener">Release {RELEASE.version} ↗</a>
-        <a href={CHANGELOG_URL} target="_blank" rel="noopener">Changelog ↗</a>
-        <a href={ISSUES_URL} target="_blank" rel="noopener">Issues ↗</a>
-        <a href={CITATION_URL} target="_blank" rel="noopener">Citation ↗</a>
-        <a href={LICENSE_URL} target="_blank" rel="noopener">License ↗</a>
+        <a href={RELEASE.repo} target="_blank" rel="noopener">
+          Source ↗
+        </a>
+        <a href={RELEASE_NOTES_URL} target="_blank" rel="noopener">
+          Release {RELEASE.version} ↗
+        </a>
+        <a href={CHANGELOG_URL} target="_blank" rel="noopener">
+          Changelog ↗
+        </a>
+        <a href={ISSUES_URL} target="_blank" rel="noopener">
+          Issues ↗
+        </a>
+        <a href={CITATION_URL} target="_blank" rel="noopener">
+          Citation ↗
+        </a>
+        <a href={LICENSE_URL} target="_blank" rel="noopener">
+          License ↗
+        </a>
       </nav>
     </div>
   </div>

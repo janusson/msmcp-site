@@ -66,15 +66,13 @@ const cosine = VALUES.cosine;
     </p>
 
     <ol class="mt-8 grid gap-3 md:grid-cols-2">
-      {
-        chain.map(([label, text], index) => (
-          <li class="card min-w-0 p-4">
-            <span class="step-number">{String(index + 1).padStart(2, "0")}</span>
-            <span class="mt-1 block text-small font-semibold text-head">{label}</span>
-            <span class="mt-1 block text-note leading-relaxed text-ink-soft">{text}</span>
-          </li>
-        ))
-      }
+      {chain.map(([label, text], index) => (
+        <li class="card min-w-0 p-4">
+          <span class="step-number">{String(index + 1).padStart(2, "0")}</span>
+          <span class="mt-1 block text-small font-semibold text-head">{label}</span>
+          <span class="mt-1 block text-note leading-relaxed text-ink-soft">{text}</span>
+        </li>
+      ))}
     </ol>
   </section>
 
@@ -86,18 +84,19 @@ const cosine = VALUES.cosine;
     <div class="max-w-3xl space-y-4 text-small leading-relaxed text-ink-soft">
       <p>
         MSMCP does not parse instrument model, resolution or calibration from a file. Instead, the
-        tools that apply an experimental threshold take an <code>instrument_class</code> argument —{
-          " "
-        }
-        <code>generic</code> by default — and record the value they actually applied in the result or
-        in provenance.
+        tools that apply an experimental threshold take an <code>instrument_class</code> argument —{" "}
+        <code>generic</code> by default — and record the value they actually applied in the result
+        or in provenance.
       </p>
       <p>
         Accurate-mass classes express the precursor gate in ppm; unit-resolution classes use a
         dalton window, because a fixed ppm gate shrinks below one nominal mass at small-molecule
         masses on an instrument that cannot resolve fractions of a nominal mass. The values are
         listed on the{" "}
-        <a class="prose-link" href="/tools/#reference">tools page</a> and defined in{" "}
+        <a class="prose-link" href="/tools/#reference">
+          tools page
+        </a>{" "}
+        and defined in{" "}
         <a
           class="prose-link"
           href={UPSTREAM_ANCHORS.instrumentClasses}
@@ -105,7 +104,8 @@ const cosine = VALUES.cosine;
           rel="noopener"
         >
           upstream's instrument-class table
-        </a>.
+        </a>
+        .
       </p>
       <p>
         The practical consequence: two runs of the same data under different classes can produce
@@ -120,17 +120,16 @@ const cosine = VALUES.cosine;
     <h2 class="mt-3 section-heading">A mass error is a unit-bearing number with a stated gate.</h2>
     <div class="max-w-3xl space-y-4 text-small leading-relaxed text-ink-soft">
       <p>
-        <code>validate_precursor</code> reports the error in the class's own unit — parts per million
-        for accurate-mass classes, daltons for unit-resolution classes — together with the class and the
-        tolerance that produced the verdict. The number is not rounded into a pass/fail without saying
-        which window it was compared against.
+        <code>validate_precursor</code> reports the error in the class's own unit — parts per
+        million for accurate-mass classes, daltons for unit-resolution classes — together with the
+        class and the tolerance that produced the verdict. The number is not rounded into a
+        pass/fail without saying which window it was compared against.
       </p>
       <p>
-        Passing means the observed precursor is consistent with the hypothesis <em
-          >under that assumption</em
-        >. It does not confirm the formula, the adduct or the identity, and a failure does not prove
-        the compound absent: a wrong adduct assignment or a miscalibrated run fails the same way a
-        wrong formula does.
+        Passing means the observed precursor is consistent with the hypothesis{" "}
+        <em>under that assumption</em>. It does not confirm the formula, the adduct or the identity,
+        and a failure does not prove the compound absent: a wrong adduct assignment or a
+        miscalibrated run fails the same way a wrong formula does.
       </p>
     </div>
 
@@ -139,17 +138,19 @@ const cosine = VALUES.cosine;
         <p class="eyebrow">Observed output</p>
         <pre
           class="mono-block mt-2 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>{VALUES.precursorPass.call}</code></pre>
+          tabindex="0"
+        ><code>{VALUES.precursorPass.call}</code></pre>
         <p class="mt-2 font-mono text-note text-ink">
-          {VALUES.precursorPass.verdict} · {VALUES.precursorPass.error}{" "}
-          {VALUES.precursorPass.unit} · {VALUES.precursorPass.classLine}
+          {VALUES.precursorPass.verdict} · {VALUES.precursorPass.error} {VALUES.precursorPass.unit}{" "}
+          · {VALUES.precursorPass.classLine}
         </p>
       </div>
       <div class="card min-w-0 p-4">
         <p class="eyebrow">Observed output</p>
         <pre
           class="mono-block mt-2 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>{VALUES.precursorReject.call}</code></pre>
+          tabindex="0"
+        ><code>{VALUES.precursorReject.call}</code></pre>
         <p class="mt-2 font-mono text-note text-ink">
           {VALUES.precursorReject.verdict} · {VALUES.precursorReject.error}{" "}
           {VALUES.precursorReject.unit} · generic (precursor tolerance 5.0 ppm)
@@ -167,9 +168,9 @@ const cosine = VALUES.cosine;
     <div class="grid gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
       <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
         <p>
-          <code>annotate_isotopes</code> expands each element's isotope distribution exactly and collapses
-          fine structure to nominal centroids. M+1 is shifted by genuine isotope substitution — the ¹³C
-          − ¹²C mass difference — not by the neutron mass.
+          <code>annotate_isotopes</code> expands each element's isotope distribution exactly and
+          collapses fine structure to nominal centroids. M+1 is shifted by genuine isotope
+          substitution — the ¹³C − ¹²C mass difference — not by the neutron mass.
         </p>
         <p>
           That convention is right for a unit-resolution instrument and wrong for a profile-level
@@ -179,12 +180,16 @@ const cosine = VALUES.cosine;
         <p>
           The algorithm and its constants are validated against an independent transcription and
           expansion; the constants themselves are cited from AME2020 and CIAAW rather than
-          re-measured. See <a
+          re-measured. See{" "}
+          <a
             class="prose-link"
             href={UPSTREAM_ANCHORS.isotopeCapability}
             target="_blank"
-            rel="noopener">the capability section</a
-          >.
+            rel="noopener"
+          >
+            the capability section
+          </a>
+          .
         </p>
       </div>
       <div class="min-w-0">
@@ -200,10 +205,10 @@ const cosine = VALUES.cosine;
     </h2>
     <div class="max-w-3xl space-y-4 text-small leading-relaxed text-ink-soft">
       <p>
-        The classical score is the dot product of matched intensities normalised over <em>all</em> peaks
-        in each spectrum. A spectrum sharing a single peak with the query scores near zero, not 1.0, and
-        a perfect score does not prove the two spectra are identical — only that the matched peaks account
-        for the intensity in both.
+        The classical score is the dot product of matched intensities normalised over <em>all</em>{" "}
+        peaks in each spectrum. A spectrum sharing a single peak with the query scores near zero,
+        not 1.0, and a perfect score does not prove the two spectra are identical — only that the
+        matched peaks account for the intensity in both.
       </p>
       <p>
         Matching is greedy in query order: each query peak takes the closest unused reference peak
@@ -218,7 +223,8 @@ const cosine = VALUES.cosine;
       <p class="eyebrow">Observed output</p>
       <pre
         class="mono-block mt-2 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-        tabindex="0"><code>{cosine.call}</code></pre>
+        tabindex="0"
+      ><code>{cosine.call}</code></pre>
       <dl class="mt-3 grid gap-x-6 gap-y-1 text-note sm:grid-cols-[12rem_1fr]">
         <dt class="font-mono text-ink-mute">Score</dt>
         <dd class="font-mono text-ink">{cosine.score}</dd>
@@ -250,11 +256,11 @@ const cosine = VALUES.cosine;
     </h2>
     <div class="max-w-3xl space-y-4 text-small leading-relaxed text-ink-soft">
       <p>
-        Before ranking, <code>search_library</code> refuses an MS1 or non-MS2 query, applies the declared
-        precursor gate when the query states a precursor, and excludes records whose stated polarity,
-        charge or adduct conflicts with the query. Records that omit a field stay ranked and are counted
-        as <em>unknown</em>. The report and provenance record the eligibility counts, the exclusion
-        reasons and only the tolerances actually applied.
+        Before ranking, <code>search_library</code> refuses an MS1 or non-MS2 query, applies the
+        declared precursor gate when the query states a precursor, and excludes records whose stated
+        polarity, charge or adduct conflicts with the query. Records that omit a field stay ranked
+        and are counted as <em>unknown</em>. The report and provenance record the eligibility
+        counts, the exclusion reasons and only the tolerances actually applied.
       </p>
       <p>
         Ask of any hit table: which library answered it, which scorer and window were used, how many

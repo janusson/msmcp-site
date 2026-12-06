@@ -762,6 +762,22 @@ export function analyzeDist(distDir = "dist") {
     releaseProblems.length === 0,
     [...new Set(releaseProblems)].join(", "),
   );
+
+  // A formatter that drops the space in front of `{expression}` welds words —
+  // "MSMCP 1.0.2" becomes "MSMCP1.0.2". It still renders, so nothing above
+  // notices, and it is only visible in a browser. Catch it on the HTML.
+  const escapedVersion = RELEASE.version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const weldedRelease = new RegExp(`[A-Za-z0-9]${escapedVersion}(?!\\d)`);
+  const weldedProblems = [];
+  for (const [routePath, html] of pages) {
+    const match = html.match(weldedRelease);
+    if (match) weldedProblems.push(`${routePath}: ${match[0]}`);
+  }
+  check(
+    "no release version is welded to a preceding word",
+    weldedProblems.length === 0,
+    weldedProblems.join(", "),
+  );
   check(
     "the landing page and quickstart carry the pinned command",
     indexHtml.includes(SERVER_COMMAND) && getStartedHtml.includes(SERVER_COMMAND),

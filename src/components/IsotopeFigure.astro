@@ -71,14 +71,16 @@ const description =
           x2={axisLeft}
           y2="96"
           stroke="currentColor"
-          stroke-opacity="0.35"></line>
+          stroke-opacity="0.35"
+        ></line>
         <line
           x1={axisLeft}
           y1="96"
           x2={axisRight}
           y2="96"
           stroke="currentColor"
-          stroke-opacity="0.35"></line>
+          stroke-opacity="0.35"
+        ></line>
         <line
           x1={axisLeft}
           y1="60"
@@ -86,48 +88,43 @@ const description =
           y2="60"
           stroke="currentColor"
           stroke-opacity="0.2"
-          stroke-dasharray="4 4"></line>
+          stroke-dasharray="4 4"
+        ></line>
         <text x={axisRight} y="58" text-anchor="end" class="svg-label" fill="currentColor">
           0.5
         </text>
-        {
-          peaks.map((p) => (
-            <line
-              x1={xOf(p.mz)}
-              y1={fullY(p.abundance)}
-              x2={xOf(p.mz)}
-              y2="96"
-              stroke="var(--color-accent)"
-              stroke-width="2.5"
-            />
-          ))
-        }
-        {
-          peaks.map((p, i) => (
-            <text
-              x={xOf(p.mz)}
-              y="112"
-              text-anchor={i === 0 ? "start" : "middle"}
-              class="svg-label"
-              fill="currentColor"
-            >
-              {p.label}
-            </text>
-          ))
-        }
-        {
-          peaks.map((p, i) => (
-            <text
-              x={xOf(p.mz)}
-              y="126"
-              text-anchor={i === 0 ? "start" : "middle"}
-              class="svg-label"
-              fill="currentColor"
-            >
-              {p.mz.toFixed(4)}
-            </text>
-          ))
-        }
+        {peaks.map((p) => (
+          <line
+            x1={xOf(p.mz)}
+            y1={fullY(p.abundance)}
+            x2={xOf(p.mz)}
+            y2="96"
+            stroke="var(--color-accent)"
+            stroke-width="2.5"
+          />
+        ))}
+        {peaks.map((p, i) => (
+          <text
+            x={xOf(p.mz)}
+            y="112"
+            text-anchor={i === 0 ? "start" : "middle"}
+            class="svg-label"
+            fill="currentColor"
+          >
+            {p.label}
+          </text>
+        ))}
+        {peaks.map((p, i) => (
+          <text
+            x={xOf(p.mz)}
+            y="126"
+            text-anchor={i === 0 ? "start" : "middle"}
+            class="svg-label"
+            fill="currentColor"
+          >
+            {p.mz.toFixed(4)}
+          </text>
+        ))}
       </g>
 
       <!-- Panel B: zoom 0–0.10 -->
@@ -141,52 +138,42 @@ const description =
           x2={axisLeft}
           y2="232"
           stroke="currentColor"
-          stroke-opacity="0.35"></line>
+          stroke-opacity="0.35"
+        ></line>
         <line
           x1={axisLeft}
           y1="232"
           x2={axisRight}
           y2="232"
           stroke="currentColor"
-          stroke-opacity="0.35"></line>
-        {
-          peaks
-            .slice(1)
-            .map((p) => (
-              <line
-                x1={xOf(p.mz)}
-                y1={zoomY(p.abundance)}
-                x2={xOf(p.mz)}
-                y2="232"
-                stroke="var(--color-accent)"
-                stroke-width="2.5"
-              />
-            ))
-        }
-        {
-          peaks.slice(1).map((p) => (
-            <g>
-              <text
-                x={xOf(p.mz)}
-                y={zoomY(p.abundance) - 5}
-                text-anchor="middle"
-                class="svg-label"
-                fill="var(--color-accent-ink)"
-              >
-                {p.abundance.toFixed(4)}
-              </text>
-              <text
-                x={xOf(p.mz)}
-                y="246"
-                text-anchor="middle"
-                class="svg-label"
-                fill="currentColor"
-              >
-                {p.label}
-              </text>
-            </g>
-          ))
-        }
+          stroke-opacity="0.35"
+        ></line>
+        {peaks.slice(1).map((p) => (
+          <line
+            x1={xOf(p.mz)}
+            y1={zoomY(p.abundance)}
+            x2={xOf(p.mz)}
+            y2="232"
+            stroke="var(--color-accent)"
+            stroke-width="2.5"
+          />
+        ))}
+        {peaks.slice(1).map((p) => (
+          <g>
+            <text
+              x={xOf(p.mz)}
+              y={zoomY(p.abundance) - 5}
+              text-anchor="middle"
+              class="svg-label"
+              fill="var(--color-accent-ink)"
+            >
+              {p.abundance.toFixed(4)}
+            </text>
+            <text x={xOf(p.mz)} y="246" text-anchor="middle" class="svg-label" fill="currentColor">
+              {p.label}
+            </text>
+          </g>
+        ))}
       </g>
     </svg>
   </div>
@@ -201,15 +188,13 @@ const description =
       </tr>
     </thead>
     <tbody>
-      {
-        peaks.map((p) => (
-          <tr>
-            <td>{p.label}</td>
-            <td>{p.mz.toFixed(4)}</td>
-            <td>{p.abundance.toFixed(4)}</td>
-          </tr>
-        ))
-      }
+      {peaks.map((p) => (
+        <tr>
+          <td>{p.label}</td>
+          <td>{p.mz.toFixed(4)}</td>
+          <td>{p.abundance.toFixed(4)}</td>
+        </tr>
+      ))}
     </tbody>
   </table>
 

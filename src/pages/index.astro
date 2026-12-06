@@ -92,9 +92,7 @@ const outline = [
           Open-source MCP server · Mass spectrometry · release {RELEASE.version}
         </p>
 
-        <h1
-          class="mt-4 text-balance text-display font-bold leading-[1.12] tracking-[-0.02em] text-head"
-        >
+        <h1 class="mt-4 text-balance text-display font-bold leading-[1.12] tracking-[-0.02em] text-head">
           Ask your AI assistant about your mass spectrometry data.
         </h1>
 
@@ -137,20 +135,24 @@ const outline = [
         <div class="card p-4">
           <p class="eyebrow">Pinned release</p>
           <p class="mt-2 text-small leading-relaxed text-ink-soft">
-            MSMCP {RELEASE.version}, Python {RELEASE.python} or later. The same pinned command is used
-            in the quickstart and in both client configurations.
+            MSMCP {RELEASE.version}, Python {RELEASE.python} or later. The same pinned command is
+            used in the quickstart and in both client configurations.
           </p>
           <div class="terminal mt-3">
-            <div class="terminal-bar"><span class="terminal-title">shell</span></div>
+            <div class="terminal-bar">
+              <span class="terminal-title">shell</span>
+            </div>
             <pre
               class="mono-block p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-              tabindex="0"><code>{SERVER_COMMAND}</code></pre>
+              tabindex="0"
+            ><code>{SERVER_COMMAND}</code></pre>
           </div>
           <p class="mt-2 text-note text-ink-mute">
             Published on{" "}
             <a class="prose-link" href={PYPI_RELEASE_URL} target="_blank" rel="noopener">
               PyPI as {RELEASE.version}
-            </a>.
+            </a>
+            .
           </p>
         </div>
         <ReferenceFlow />
@@ -167,16 +169,14 @@ const outline = [
     </p>
 
     <ul class="mt-7 grid gap-4 sm:grid-cols-2">
-      {
-        taskLinks.map((task) => (
-          <li>
-            <a class="card flex h-full flex-col gap-1 p-5 hover:border-accent" href={task.href}>
-              <span class="text-small font-semibold text-head">{task.label}</span>
-              <span class="text-note leading-relaxed text-ink-soft">{task.note}</span>
-            </a>
-          </li>
-        ))
-      }
+      {taskLinks.map((task) => (
+        <li>
+          <a class="card flex h-full flex-col gap-1 p-5 hover:border-accent" href={task.href}>
+            <span class="text-small font-semibold text-head">{task.label}</span>
+            <span class="text-note leading-relaxed text-ink-soft">{task.note}</span>
+          </a>
+        </li>
+      ))}
     </ul>
 
     <div class="mt-6">
@@ -189,23 +189,27 @@ const outline = [
     <h2 class="mt-3 section-heading">What MSMCP does not do.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
       These limits are part of the product, not a disclaimer at the bottom. The
-      <a class="prose-link" href="/security/">security and scope page</a> states each one in full, and
-      the <a class="prose-link" href="/validation/">validation page</a> records the evidence behind it.
+      <a class="prose-link" href="/security/">
+        security and scope page
+      </a>{" "}
+      states each one in full, and the{" "}
+      <a class="prose-link" href="/validation/">
+        validation page
+      </a>{" "}
+      records the evidence behind it.
     </p>
 
     <dl class="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        boundaries.map(([term, detail, href]) => (
-          <div class="card p-4">
-            <dt class="font-mono text-note font-semibold text-head">{term}</dt>
-            <dd class="mt-1 text-note leading-relaxed text-ink-soft">
-              <a class="prose-link" href={href}>
-                {detail}
-              </a>
-            </dd>
-          </div>
-        ))
-      }
+      {boundaries.map(([term, detail, href]) => (
+        <div class="card p-4">
+          <dt class="font-mono text-note font-semibold text-head">{term}</dt>
+          <dd class="mt-1 text-note leading-relaxed text-ink-soft">
+            <a class="prose-link" href={href}>
+              {detail}
+            </a>
+          </dd>
+        </div>
+      ))}
     </dl>
 
     <div class="mt-6 grid gap-4 md:grid-cols-2">
@@ -223,22 +227,22 @@ const outline = [
     </p>
 
     <ul class="mt-7 grid gap-4 md:grid-cols-3">
-      {
-        validationHighlights.map((entry) => (
-          <li class="card flex h-full flex-col gap-2 p-5">
-            <span class="flex flex-wrap items-center gap-2">
-              <StatusBadge status={entry.status} />
-              <span class="text-small font-semibold text-head">{entry.capability}</span>
-            </span>
-            <span class="text-note leading-relaxed text-ink-soft">{entry.scope}.</span>
-          </li>
-        ))
-      }
+      {validationHighlights.map((entry) => (
+        <li class="card flex h-full flex-col gap-2 p-5">
+          <span class="flex flex-wrap items-center gap-2">
+            <StatusBadge status={entry.status} />
+            <span class="text-small font-semibold text-head">{entry.capability}</span>
+          </span>
+          <span class="text-note leading-relaxed text-ink-soft">{entry.scope}.</span>
+        </li>
+      ))}
     </ul>
 
     <p class="mt-5 text-small leading-relaxed text-ink-soft">
-      <a class="prose-link" href="/validation/">Full validation matrix</a> — every capability, its evidence
-      class, and its stated limitation.
+      <a class="prose-link" href="/validation/">
+        Full validation matrix
+      </a>{" "}
+      — every capability, its evidence class, and its stated limitation.
     </p>
 
     <div class="mt-5">
@@ -251,23 +255,25 @@ const outline = [
     <h2 class="mt-3 section-heading">The site follows the analytical order of operations.</h2>
 
     <ul class="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        ROUTES.filter((route) => route.path !== "/").map((route) => (
-          <li>
-            <a class="card flex h-full flex-col gap-1 p-4 hover:border-accent" href={route.path}>
-              <span class="text-small font-semibold text-head">{route.title ?? route.label}</span>
-              <span class="text-note leading-relaxed text-ink-mute">{route.description}</span>
-            </a>
-          </li>
-        ))
-      }
+      {ROUTES.filter((route) => route.path !== "/").map((route) => (
+        <li>
+          <a class="card flex h-full flex-col gap-1 p-4 hover:border-accent" href={route.path}>
+            <span class="text-small font-semibold text-head">{route.title ?? route.label}</span>
+            <span class="text-note leading-relaxed text-ink-mute">{route.description}</span>
+          </a>
+        </li>
+      ))}
     </ul>
 
     <div class="mt-6">
       <Caution id="synthetic" label="About the worked example" />
       <p class="mt-2 text-note text-ink-mute">
-        The <a class="prose-link" href="/workflows/#worked-example">worked example</a> uses the synthetic
-        caffeine files shipped with the release; it demonstrates the tool flow only.
+        The{" "}
+        <a class="prose-link" href="/workflows/#worked-example">
+          worked example
+        </a>{" "}
+        uses the synthetic caffeine files shipped with the release; it demonstrates the tool flow
+        only.
       </p>
     </div>
   </section>

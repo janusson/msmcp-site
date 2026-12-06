@@ -116,8 +116,8 @@ const caffeine = VALUES.caffeine;
     <p class="mt-4 page-intro">
       These workflows mirror how an analytical chemist approaches an unknown acquisition: establish
       the data boundary, look at the run before choosing a spectrum, test the chemistry, then
-      compare and search. Only steps verified against MSMCP {RELEASE.version} are shown, and no workflow
-      requires every tool.
+      compare and search. Only steps verified against MSMCP {RELEASE.version} are shown, and no
+      workflow requires every tool.
     </p>
 
     <div class="mt-6 grid gap-4 md:grid-cols-2">
@@ -145,25 +145,21 @@ const caffeine = VALUES.caffeine;
     <h2 class="mt-3 section-heading">Investigate an unknown LC-MS/MS feature.</h2>
 
     <ol class="mt-8 space-y-6">
-      {
-        unknownSteps.map((step, index) => (
-          <li class="step min-w-0">
-            <div class="flex items-baseline gap-3">
-              <span class="step-number">{String(index + 1).padStart(2, "0")}</span>
-              <h3 class="text-small font-semibold text-head">{step.title}</h3>
-            </div>
-            <p class="mt-2 max-w-3xl text-small leading-relaxed text-ink-soft">{step.body}</p>
-            {step.call && (
-              <pre
-                class="mono-block mt-2 max-w-3xl p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-                tabindex="0"
-              >
+      {unknownSteps.map((step, index) => (
+        <li class="step min-w-0">
+          <div class="flex items-baseline gap-3">
+            <span class="step-number">{String(index + 1).padStart(2, "0")}</span>
+            <h3 class="text-small font-semibold text-head">{step.title}</h3>
+          </div>
+          <p class="mt-2 max-w-3xl text-small leading-relaxed text-ink-soft">{step.body}</p>
+          {step.call && <pre
+            class="mono-block mt-2 max-w-3xl p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+            tabindex="0"
+          >
                 <code>{step.call}</code>
-              </pre>
-            )}
-          </li>
-        ))
-      }
+              </pre>}
+        </li>
+      ))}
     </ol>
 
     <div class="mt-7 grid gap-4 md:grid-cols-2">
@@ -182,30 +178,29 @@ const caffeine = VALUES.caffeine;
     </p>
 
     <ol class="mt-8 space-y-6">
-      {
-        runLevelSteps.map((step, index) => (
-          <li class="step min-w-0">
-            <div class="flex items-baseline gap-3">
-              <span class="step-number">{String(index + 1).padStart(2, "0")}</span>
-              <h3 class="text-small font-semibold text-head">{step.title}</h3>
-            </div>
-            <p class="mt-2 max-w-3xl text-small leading-relaxed text-ink-soft">{step.body}</p>
-            <pre
-              class="mono-block mt-2 max-w-3xl p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-              tabindex="0"
-            >
+      {runLevelSteps.map((step, index) => (
+        <li class="step min-w-0">
+          <div class="flex items-baseline gap-3">
+            <span class="step-number">{String(index + 1).padStart(2, "0")}</span>
+            <h3 class="text-small font-semibold text-head">{step.title}</h3>
+          </div>
+          <p class="mt-2 max-w-3xl text-small leading-relaxed text-ink-soft">{step.body}</p>
+          <pre
+            class="mono-block mt-2 max-w-3xl p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+            tabindex="0"
+          >
               <code>{step.call}</code>
             </pre>
-          </li>
-        ))
-      }
+        </li>
+      ))}
     </ol>
 
     <p class="mt-6 max-w-3xl text-small leading-relaxed text-ink-soft">
       The structured chromatogram response is documented field by field upstream:{" "}
       <a class="prose-link" href={UPSTREAM_DOCS.chromatograms} target="_blank" rel="noopener">
         docs/chromatograms.md
-      </a>. MSMCP does not smooth, baseline-correct, subtract a blank or identify a compound from a
+      </a>
+      . MSMCP does not smooth, baseline-correct, subtract a blank or identify a compound from a
       trace.
     </p>
   </section>
@@ -230,7 +225,8 @@ const caffeine = VALUES.caffeine;
         <p class="eyebrow">1 · Index the query file</p>
         <pre
           class="mono-block mt-2 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>list_spectra(file_path="/data/caffeine_spectrum.mgf")</code></pre>
+          tabindex="0"
+        ><code>list_spectra(file_path="/data/caffeine_spectrum.mgf")</code></pre>
         <div class="table-scroll mt-3" tabindex="0" role="region" aria-label="Caffeine query index">
           <table class="data-table">
             <caption>Index of the shipped synthetic MGF query, as printed by list_spectra</caption>
@@ -260,7 +256,8 @@ const caffeine = VALUES.caffeine;
         <p class="eyebrow">2 · Register the spectrum</p>
         <pre
           class="mono-block mt-2 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>load_spectrum(file_path="/data/caffeine_spectrum.mgf", spectrum_index=0)</code></pre>
+          tabindex="0"
+        ><code>load_spectrum(file_path="/data/caffeine_spectrum.mgf", spectrum_index=0)</code></pre>
         <p class="mt-2 text-note leading-relaxed text-ink-soft">
           Selected fields of the structured result. The reference token is random per run; the
           provenance block also records the resolved source path, its SHA-256 digest and the reader
@@ -292,7 +289,8 @@ const caffeine = VALUES.caffeine;
         <p class="eyebrow">3 · Search and poll</p>
         <pre
           class="mono-block mt-2 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>{`search_library(database_file="/data/caffeine_library.msp", spectrum_reference="ptr:spectrum:…", scoring_method="classical", instrument_class="orbitrap")
+          tabindex="0"
+        ><code>{`search_library(database_file="/data/caffeine_library.msp", spectrum_reference="ptr:spectrum:…", scoring_method="classical", instrument_class="orbitrap")
 check_search_status(job_id="<job ID from search_library>")`}</code></pre>
 
         <div
@@ -302,10 +300,7 @@ check_search_status(job_id="<job ID from search_library>")`}</code></pre>
           aria-label="Synthetic caffeine search result"
         >
           <table class="data-table">
-            <caption>
-              The ranked candidate table from the synthetic search, as printed by MSMCP
-              {RELEASE.version}
-            </caption>
+            <caption>{`The ranked candidate table from the synthetic search, as printed by MSMCP ${RELEASE.version}`}</caption>
             <thead>
               <tr>
                 <th scope="col">Rank</th>
@@ -355,7 +350,8 @@ check_search_status(job_id="<job ID from search_library>")`}</code></pre>
         <p class="eyebrow">4 · Release the reference</p>
         <pre
           class="mono-block mt-2 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
-          tabindex="0"><code>release_reference(reference="ptr:spectrum:…")</code></pre>
+          tabindex="0"
+        ><code>release_reference(reference="ptr:spectrum:…")</code></pre>
         <p class="mt-2 text-note leading-relaxed text-ink-soft">
           The stored peaks are freed immediately. A later tool that needs them must reload the file.
         </p>
@@ -373,9 +369,9 @@ check_search_status(job_id="<job ID from search_library>")`}</code></pre>
 
     <div class="table-scroll mt-6" tabindex="0" role="region" aria-label="Fixture digests">
       <table class="data-table">
-        <caption
-          >SHA-256 of the released example files, as recorded in the server's provenance</caption
-        >
+        <caption>
+          SHA-256 of the released example files, as recorded in the server's provenance
+        </caption>
         <thead>
           <tr>
             <th scope="col">File</th>
@@ -399,8 +395,9 @@ check_search_status(job_id="<job ID from search_library>")`}</code></pre>
       Example files:{" "}
       <a class="prose-link" href={githubTree("examples")} target="_blank" rel="noopener">
         examples at {RELEASE.version}
-      </a>. This example exercises the search mechanics; it says nothing about identification
-      accuracy, and it is not a measurement of analytical performance.
+      </a>
+      . This example exercises the search mechanics; it says nothing about identification accuracy,
+      and it is not a measurement of analytical performance.
     </p>
   </section>
 </BaseLayout>

@@ -59,26 +59,26 @@ const fullTitle = title.includes("MSMCP") ? title : `${title} — MSMCP`;
   </head>
 
   <body class="min-h-screen">
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">
+      Skip to content
+    </a>
     <SiteHeader />
     <main id="main" tabindex="-1">
       <slot />
     </main>
 
-    {
-      outline.length > 0 && (
-        <aside class="toc" aria-label="On this page">
-          <p class="toc-label">On this page</p>
-          {outline.map((entry) => (
-            <a href={`#${entry.id}`}>{entry.label}</a>
-          ))}
-          <div class="toc-group">
-            <p class="toc-label">Install</p>
-            <a href="/get-started/">Get started</a>
-          </div>
-        </aside>
-      )
-    }
+    {outline.length > 0 && (
+      <aside class="toc" aria-label="On this page">
+        <p class="toc-label">On this page</p>
+        {outline.map((entry) => (
+          <a href={`#${entry.id}`}>{entry.label}</a>
+        ))}
+        <div class="toc-group">
+          <p class="toc-label">Install</p>
+          <a href="/get-started/">Get started</a>
+        </div>
+      </aside>
+    )}
 
     <SiteFooter />
   </body>
