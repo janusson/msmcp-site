@@ -26,7 +26,11 @@ const limitations = [
   ],
   [
     "Readers are narrow by design",
-    "mzML/MGF are parsed by MSMCP itself. imzML needs the optional imaging extra. Vendor formats are refused with conversion guidance, and MS-Numpress arrays need pynumpress.",
+    "mzML/MGF are parsed by MSMCP itself. imzML needs the optional imaging extra, and MS-Numpress arrays need the numpress extra (pynumpress 0.1.5). Vendor formats are refused with conversion guidance.",
+  ],
+  [
+    "Unsupported libraries are refused",
+    "search_library reads MSP/NIST, MGF and compatible SQLite libraries. Any other path is refused unless MSMCP_LIBRARY_FALLBACK=synthetic explicitly enables the labelled demonstration library.",
   ],
   [
     "Embedding models are optional and asymmetric",
@@ -38,7 +42,7 @@ const limitations = [
   ],
   [
     "Provenance digests have a budget",
-    "Tools that use the shared helper skip the digest above 64 MiB and report it as absent. extract_chromatograms instead requires a digest within the configured file-size budget.",
+    "load_spectrum and extract_chromatograms require a complete SHA-256 content digest within MSMCP_MAX_FILE_SIZE_BYTES and refuse a source whose digest cannot be completed. Other provenance capture uses a 64 MiB budget and reports the digest as absent above it. A digest establishes content identity, not authentication.",
   ],
 ];
 ---

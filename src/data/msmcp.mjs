@@ -18,16 +18,16 @@
 
 export const RELEASE = {
   package: "msmcp",
-  version: "1.0.2",
+  version: "1.0.3",
   python: "3.13",
   repo: "https://github.com/janusson/MSMCP",
-  /** Upstream tagged commit for 1.0.2, from `git ls-remote --tags`. */
-  commit: "4aa052001b4449f575ea13c0a7907394479a3dae",
+  /** Upstream tagged commit for 1.0.3, from `git ls-remote --tags`. */
+  commit: "98b79b2cb5ec74da9596e77c6c8b3745a2642f0c",
   /** ISO date of that tag's commit (upstream `git log -1`). */
-  taggedAt: "2026-11-08",
+  taggedAt: "2026-12-16",
 };
 
-/** `msmcp==1.0.2` — the pinned distribution every command installs. */
+/** `msmcp==1.0.3` — the pinned distribution every command installs. */
 export const PINNED_PACKAGE = `${RELEASE.package}==${RELEASE.version}`;
 
 /** The stdio server command: hero, quickstart, and both client configs. */
@@ -38,8 +38,7 @@ export const SERVER_ARGS = ["--python", RELEASE.python, "--from", PINNED_PACKAGE
 
 export const UV_TOOL_COMMAND = `uv tool install --python ${RELEASE.python} ${PINNED_PACKAGE}`;
 export const PIP_COMMAND = `pip install ${PINNED_PACKAGE}`;
-export const SOURCE_SYNC_COMMAND =
-  "git clone https://github.com/janusson/MSMCP && cd MSMCP && uv sync";
+export const SOURCE_SYNC_COMMAND = `git clone --depth 1 --branch ${RELEASE.version} https://github.com/janusson/MSMCP && cd MSMCP && uv sync --locked`;
 
 /** The placeholder root every example uses. Never a real local path. */
 export const EXAMPLE_ROOT = "/absolute/path/to/ms-data";
@@ -164,7 +163,7 @@ export const ROUTES = [
   },
 ];
 
-/** Instrument-class defaults from `src/msmcp/instruments.py` at 1.0.2. */
+/** Instrument-class defaults from `src/msmcp/instruments.py` at 1.0.3. */
 export const INSTRUMENT_CLASSES = [
   {
     name: "generic",
@@ -172,7 +171,6 @@ export const INSTRUMENT_CLASSES = [
     precursor: "5.0 ppm",
     ms2: "0.02 Da",
     diagnostic: "0.02 Da",
-    snr: "5 / 20",
   },
   {
     name: "orbitrap",
@@ -180,7 +178,6 @@ export const INSTRUMENT_CLASSES = [
     precursor: "5.0 ppm",
     ms2: "0.01 Da",
     diagnostic: "0.01 Da",
-    snr: "5 / 20",
   },
   {
     name: "tof",
@@ -188,7 +185,6 @@ export const INSTRUMENT_CLASSES = [
     precursor: "15.0 ppm",
     ms2: "0.05 Da",
     diagnostic: "0.05 Da",
-    snr: "5 / 20",
   },
   {
     name: "ion_trap",
@@ -196,7 +192,6 @@ export const INSTRUMENT_CLASSES = [
     precursor: "0.5 Da",
     ms2: "0.5 Da",
     diagnostic: "0.5 Da",
-    snr: "5 / 20",
   },
   {
     name: "triple_quad",
@@ -204,11 +199,10 @@ export const INSTRUMENT_CLASSES = [
     precursor: "0.7 Da",
     ms2: "0.7 Da",
     diagnostic: "0.7 Da",
-    snr: "5 / 20",
   },
 ];
 
-/** The 14 canonical adducts `predict_adduct_offset` accepts (1.0.2). */
+/** The 14 canonical adducts `predict_adduct_offset` accepts (1.0.3). */
 export const ADDUCTS = [
   "[M+H]+",
   "[M+Na]+",
@@ -226,7 +220,7 @@ export const ADDUCTS = [
   "[M+Na-2H]-",
 ];
 
-/** Environment variables and their documented 1.0.2 defaults. */
+/** Environment variables and their documented 1.0.3 defaults. */
 export const ENV_VARS = [
   {
     name: "MSMCP_ALLOWED_ROOT",
@@ -267,6 +261,12 @@ export const ENV_VARS = [
     defaultVal: "real",
     effect:
       "real requires installed foundation-model inference; mock selects test-only stand-ins and is never a production scoring basis.",
+  },
+  {
+    name: "MSMCP_LIBRARY_FALLBACK",
+    defaultVal: "refuse",
+    effect:
+      "refuse fails a search whose library is in an unsupported format; the exact value synthetic runs the labelled demonstration library instead. Any other value refuses.",
   },
   {
     name: "MSMCP_LSM_MS2_CKPT",
@@ -406,14 +406,15 @@ export const TOOLS = [
       "Compute the exact isotope envelope of a formula, or of a SMILES string with RDKit installed.",
     input:
       "identifier (formula or SMILES, ≤4,096 characters); is_smiles (default false); isotopologues (1–10, default 3).",
-    output: "Monoisotopic mass and M … M+(n-1) masses with abundances normalised to M = 1.0000.",
+    output:
+      "Reference-isotope mass and M … M+(n-1) masses with abundances normalised to M = 1.0000.",
     readsFiles: false,
     reference: "none",
     state: "none",
     limits:
       "Formula input is limited to 10,000 total atoms; SMILES needs the chem extra (RDKit) and fails closed without it.",
     caveats:
-      "Fine structure is collapsed to nominal centroids — appropriate for unit resolution, not a profile-level model.",
+      "M is the lightest stable isotope of each element; for Fe and Se that is not the most abundant isotope, so the quoted monoisotopic mass is not the IUPAC value and the report says so. Fine structure is collapsed to nominal centroids — appropriate for unit resolution, not a profile-level model.",
     call: 'annotate_isotopes(identifier="C6H12O6", isotopologues=3)',
   },
   {
@@ -469,17 +470,17 @@ export const TOOLS = [
   {
     name: "generate_qc_summary",
     group: "qc",
-    purpose: "Report run-level quality metrics from a local acquisition.",
+    purpose: "Report descriptive run-level quality metrics from a local acquisition.",
     input: "file_path; instrument_class (optional).",
     output:
-      "Spectrum and TIC counts, per-spectrum peak density, an estimated SNR, and prevalence of ten diagnostic immonium/oxonium ions.",
+      "Spectrum and TIC counts, peak density, observed intensity distribution (median and unscaled MAD over finite positive values), source precursor activation where stated, diagnostic m/z coincidences and isolation-window metadata.",
     readsFiles: true,
     reference: "none",
     state: "none",
     limits:
-      "Scans at most MSMCP_MAX_SPECTRA and says when full-acquisition coverage is unconfirmed. Diagnostic window and SNR bands come from the instrument class.",
+      "Scans at most MSMCP_MAX_SPECTRA and says when full-acquisition coverage is unconfirmed. instrument_class sets only the diagnostic-ion window; it does not set a noise floor or SNR scale.",
     caveats:
-      "Estimated SNR is base peak divided by median positive intensity — a transparent proxy, not a calibrated instrument SNR.",
+      "Intensity statistics are descriptive only — not a noise floor, calibrated SNR, threshold or cross-acquisition score. Diagnostic matches are observed m/z coincidences, not noise-supported fragment evidence or identification; isolation width is not purity.",
     call: 'generate_qc_summary(file_path="/data/run.mzML", instrument_class="orbitrap")',
   },
   {
@@ -489,14 +490,14 @@ export const TOOLS = [
     input:
       "database_file; experimental_file + spectrum_index, or spectrum_reference; scoring_method (default classical); chunk_size (100–10,000, default 2000); instrument_class.",
     output:
-      "A job ID and the query context; the ranked report is delivered by check_search_status.",
+      "A job ID and the query context; check_search_status delivers the ranked report, showing the top 20 candidates while retaining the full ranked count.",
     readsFiles: true,
     reference: "reads",
     state: "starts a search job",
     limits:
-      "MSP/NIST text, MGF and SQLite libraries are read from disk behind the allowed root; any other path falls back to a labelled synthetic library. Non-MS2 and peakless queries are refused; the precursor gate applies only when the query is MS2 and states a precursor.",
+      "MSP/NIST text, MGF and SQLite libraries are read from disk behind the allowed root; an unsupported format is refused unless MSMCP_LIBRARY_FALLBACK=synthetic opts into the labelled demonstration library. Non-MS2 and peakless queries are refused; the precursor gate applies only when the query is MS2 and states a usable positive precursor — a missing or non-physical precursor is reported as gate not applied (fragment-only exploratory).",
     caveats:
-      "Hits are candidates ranked by the stated scorer. Significance is uncalibrated: no p-values, q-values or FDR claim.",
+      "Hits are candidates ranked by the stated scorer; only the displayed top-20 records are retained in job memory. Every score must be finite in [0, 1] or the job fails, so a negative learned cosine is currently outside the contract. Significance is uncalibrated: no p-values, q-values or FDR claim.",
     call: 'search_library(database_file="/data/libraries/library.msp", spectrum_reference="ptr:spectrum:…", instrument_class="orbitrap")',
   },
   {
@@ -505,7 +506,7 @@ export const TOOLS = [
     purpose: "Poll a dispatched search and retrieve its ranked report.",
     input: "job_id; full_report (default false).",
     output:
-      "Queued/running status, then the full report once, then a short digest; failures report the traceback.",
+      "Queued/running status, then the full report once, then a short digest; failures report fixed recovery guidance or a generic internal error, with diagnostics in the server log.",
     readsFiles: false,
     reference: "none",
     state: "reads job state",
@@ -541,7 +542,7 @@ export const ACQUISITION_FORMATS = [
     support: "Read",
     validation: "PARTIAL",
     notes:
-      "Base64 float32/float64 arrays, optional zlib. Normalises scan time to minutes from a stated unit and refuses contradictory units. MS-Numpress arrays need the optional pynumpress package.",
+      "Base64 float32/float64 arrays, optional zlib. Normalises scan time to minutes from a stated unit and refuses contradictory units. MS-Numpress arrays need the optional numpress extra (pynumpress 0.1.5); linear, PIC, SLOF and zlib-combined forms are supported.",
   },
   {
     id: "mgf",
@@ -589,7 +590,7 @@ export const LIBRARY_FORMATS = [
     support: "Read from disk",
     validation: "NOT VALIDATED",
     notes:
-      "Searchable as a library through the same provider interface and boundary as the acquisition reader.",
+      "Searchable as a library through the same provider interface and boundary as the acquisition reader. Retains source NAME and TITLE metadata; the display label uses NAME, then TITLE, then the record index.",
   },
   {
     id: "sqlite",
@@ -602,17 +603,17 @@ export const LIBRARY_FORMATS = [
   },
   {
     id: "synthetic",
-    extension: "any other path",
-    reader: "labelled synthetic library",
-    support: "Demo only",
+    extension: "any unsupported path",
+    reader: "labelled synthetic demo (opt-in)",
+    support: "Refused by default",
     validation: "Mechanics only",
     notes:
-      "A path no reader understands falls back to a deterministic synthetic library seeded from that string. The report names the fallback ahead of any hit table; never treat such hits as evidence about a real compound.",
+      "An unsupported path is refused unless MSMCP_LIBRARY_FALLBACK is exactly synthetic. Then a deterministic demonstration library seeded from the file name is used, and the report names the fallback ahead of any hit table. Never treat such hits as evidence about a real compound.",
   },
 ];
 
 /**
- * Validation status per capability, from SCIENTIFIC_VALIDATION.md §2 at 1.0.2.
+ * Validation status per capability, from SCIENTIFIC_VALIDATION.md §2 at 1.0.3.
  * Statuses are the upstream vocabulary and are not softened here.
  */
 export const VALIDATION_STATUSES = [
@@ -667,12 +668,13 @@ export const VALIDATION_CAPABILITIES = [
   {
     id: "isotopes",
     capability: "Exact mass and isotope envelope",
-    scope: "Monoisotopic mass and M / M+1 / M+2 abundances, algorithm and transcription",
+    scope:
+      "Reference-isotope mass (lightest stable isotope) and M / M+1 / M+2 abundances, algorithm and transcription",
     status: "VALIDATED",
     evidence:
       "Separate AME2020 / CIAAW transcription expanded in exact decimal arithmetic; constants themselves are cited, not re-measured",
     limitation:
-      "Fine structure is collapsed to nominal centroids; the constants rest on AME2020 and CIAAW rather than on new measurements.",
+      "For Fe and Se the lightest stable isotope is not the most abundant, so the quoted monoisotopic mass is not the IUPAC value and the report says so. Fine structure is collapsed to nominal centroids; the constants rest on AME2020 and CIAAW rather than on new measurements.",
     href: UPSTREAM_ANCHORS.isotopeCapability,
   },
   {
@@ -715,7 +717,7 @@ export const VALIDATION_CAPABILITIES = [
     evidence:
       "Independent child-process session; provenance digest checked against an SHA-256 computed from file bytes",
     limitation:
-      "Provenance completeness across every operation is not validated, and digests are skipped above 64 MiB for tools that use the default limit.",
+      "Provenance completeness across every operation is not validated. load_spectrum and extract_chromatograms require a complete digest within the file-size budget; other provenance capture skips digests above 64 MiB.",
     href: UPSTREAM_ANCHORS.scientificSummary,
   },
 ];

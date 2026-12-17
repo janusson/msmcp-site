@@ -3,7 +3,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Caution from "../components/Caution.astro";
 import {
   EXAMPLE_ROOT,
-  PINNED_PACKAGE,
   PIP_COMMAND,
   PYPI_RELEASE_URL,
   RELEASE,
@@ -140,7 +139,7 @@ const troubleshooting = [
   ],
   [
     "MissingDependencyError",
-    "The optional decoder for that file is not installed: imzML needs the imaging extra, and MS-Numpress arrays need pynumpress. The core mzML/MGF install reads neither.",
+    "The optional decoder for that file is not installed: imzML needs the imaging extra, and MS-Numpress arrays need the numpress extra (pynumpress 0.1.5). The core mzML/MGF install reads neither; the error text names the extra to install.",
   ],
   [
     "A search job is reported as failed after a restart",
@@ -294,10 +293,10 @@ const troubleshooting = [
       Everything above assumes a desktop MCP host. In a headless environment — a CI container, a
       remote shell, a server with no desktop — the same pinned wheel can be driven by a minimal
       stdio client, and that is what proves <code>initialize</code>, <code>tools/list</code>,{" "}
-      <code>load_spectrum</code>, <code>search_library</code> and polling work end to end.{" "}
-      {PINNED_PACKAGE} ships no headless script of its own, so the client below is the documented
-      fallback: it was run against the published wheel to capture the output quoted here, on macOS
-      27.2.1 arm64 with Python 3.13.12 and uv 0.13.12.
+      <code>load_spectrum</code>, <code>search_library</code> and polling work end to end. The
+      published wheel exposes only the <code>msmcp</code> stdio entry point, so the client below is
+      the documented headless fallback: it was run against the published wheel to capture the output
+      quoted here, on macOS 27.3 arm64 with uv 0.13.12 (uv-managed Python 3.13.18).
     </p>
 
     <div class="mt-7 grid gap-5 lg:grid-cols-2">
@@ -475,10 +474,11 @@ const troubleshooting = [
             </dd>
           </div>
           <div>
-            <dt class="font-mono text-ink">pynumpress</dt>
+            <dt class="font-mono text-ink">msmcp[numpress]</dt>
             <dd>
-              Standalone decoder needed only for MS-Numpress-compressed mzML arrays. zlib works out
-              of the box.
+              Pins <code>pynumpress 0.1.5</code> for MS-Numpress-compressed mzML arrays (linear,
+              PIC, SLOF and zlib-combined forms). Without it the reader fails closed; plain zlib
+              works out of the box.
             </dd>
           </div>
         </dl>

@@ -150,9 +150,10 @@ const outline = [
         refused before a job is dispatched — it is never silently substituted.
       </p>
       <p>
-        A path with <em>no</em> reader falls back to a deterministic synthetic library seeded from
-        the path string. The dispatch reply and the report name that fallback ahead of any hit
-        table, so a synthetic search cannot be mistaken for a real one.
+        A path with <em>no</em> reader is refused by default. Setting{" "}
+        <code>MSMCP_LIBRARY_FALLBACK=synthetic</code> opts into a deterministic demonstration
+        library seeded from the file name; the dispatch reply and the report name that fallback
+        ahead of any hit table, so a synthetic search cannot be mistaken for a real one.
       </p>
     </div>
   </section>

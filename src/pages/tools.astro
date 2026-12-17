@@ -59,7 +59,7 @@ const tasks = [
     failures:
       "An index beyond the configured maximum is rejected before the source is opened. Registration is refused when the reference count or byte budget is exhausted.",
     provenance:
-      "Operation, parameters, source path, reader backend, size, SHA-256 digest (up to the digest budget) and software versions.",
+      "Operation, parameters, source path, reader backend, size, a complete SHA-256 content digest within the file-size policy, and software versions.",
     example: 'load_spectrum(file_path="/data/run.mzML", spectrum_index=412)',
   },
   {
@@ -135,9 +135,9 @@ const tasks = [
     parameters:
       "isotopologues (1–10, default 3) sets the depth; is_smiles selects SMILES input. Formula input is capped at 4,096 characters and 10,000 atoms.",
     assumptions:
-      "Exact multinomial expansion collapsed to nominal centroids. Fine structure is not modelled, which is appropriate for unit resolution and not for a profile-level comparison.",
+      "Exact multinomial expansion collapsed to nominal centroids. M is anchored on the lightest stable isotope of each element; for Fe and Se that is not the most abundant isotope, so the report states that the quoted monoisotopic mass is not the IUPAC value. Fine structure is not modelled, which is appropriate for unit resolution and not for a profile-level comparison.",
     output:
-      "Monoisotopic mass and M … M+(n-1) masses, with abundances normalised to the monoisotopic peak.",
+      "Reference-isotope mass and M … M+(n-1) masses, with abundances normalised to M = 1.0000.",
     boundary:
       "An envelope that matches is consistent with the formula; it does not establish structure. A halogen-rich formula carries its signal in M+2 and M+4, so raise isotopologues to see it.",
     failures:
@@ -178,13 +178,13 @@ const tasks = [
     parameters:
       "scoring_method, instrument_class (sets the MS2 window and the precursor gate), and chunk_size (100–10,000, default 2000), which affects memory and I/O batching only.",
     assumptions:
-      "The query must be MS2. When it states a precursor, the class's precursor tolerance is applied before ranking, and records whose stated polarity, charge or adduct conflict are excluded; records omitting context stay ranked as unknown.",
+      "The query must be MS2. When it states a usable positive precursor, the class's precursor tolerance is applied before ranking, and records whose stated polarity, charge or adduct conflict are excluded; records omitting context stay ranked as unknown. A missing or non-physical precursor is reported as gate not applied (fragment-only exploratory).",
     output:
-      "A job ID, then a report naming the library actually used, the scorer, the tolerances applied, the context-eligibility counts, and a candidate table ordered by similarity.",
+      "A job ID, then a report naming the library actually used, the scorer, the tolerances applied, the context-eligibility counts, and a candidate table ordered by similarity. The top 20 candidates are displayed while the full ranked count is retained in the report, summary and provenance.",
     boundary:
       "Candidates, not identifications. Significance is uncalibrated: no p-values, q-values or FDR are reported, and the top 20 are shown even when all scores are zero.",
     failures:
-      "A non-MS2 or peakless query is refused. A library path outside the allowed root, missing, oversized or with an unsupported suffix is refused before dispatch; a path with no reader falls back to a labelled synthetic library.",
+      "A non-MS2 or peakless query is refused. A library path outside the allowed root, missing, oversized or with an unsupported suffix is refused before dispatch; an unsupported format is refused unless MSMCP_LIBRARY_FALLBACK=synthetic explicitly enables the labelled demonstration library.",
     provenance:
       "The report and provenance record the library source and digest, the scorer, the parameters, the eligibility counts, exclusion reasons and only the tolerances actually applied.",
     example:
@@ -197,16 +197,17 @@ const tasks = [
     input: "A supported acquisition file.",
     tools: ["generate_qc_summary"],
     parameters:
-      "instrument_class sets the diagnostic-ion window and the SNR reporting bands (default generic: ±0.02 Da, 5/20).",
+      "instrument_class sets only the diagnostic-ion m/z window (default generic: ±0.02 Da); it does not set a noise floor or SNR scale.",
     assumptions:
-      "Estimated SNR is base peak divided by median positive intensity — a transparent proxy, not a calibrated instrument SNR.",
+      "Intensity statistics (median and unscaled MAD over finite positive values) are descriptive only. Centroided peaks do not supply a validated background-noise estimate, so no SNR is estimated and no k·MAD cutoff is applied.",
     output:
-      "Spectrum and TIC counts, peak density, estimated SNR, and prevalence of ten diagnostic immonium and oxonium ions.",
+      "Spectrum and TIC counts, peak density, observed peak-intensity distribution (positive/zero/negative/non-finite counts, median and unscaled MAD), source precursor activation where stated, diagnostic m/z coincidences, and isolation-window metadata (not purity).",
     boundary:
-      "A QC verdict is only as good as the class assumption and the coverage; it says nothing about identification accuracy.",
+      "QC describes the analysed spectra under the stated coverage; it does not certify instrument performance, estimate SNR, assess isolation purity or establish identification.",
     failures:
       "Scans are capped at MSMCP_MAX_SPECTRA; when the cap is reached the report says full-acquisition coverage is unconfirmed rather than presenting the scan as complete.",
-    provenance: "The report states the class and the threshold values actually applied.",
+    provenance:
+      "The report states the class, diagnostic window, metric rules and display caps actually applied.",
     example: 'generate_qc_summary(file_path="/data/run.mzML", instrument_class="orbitrap")',
   },
   {
@@ -315,8 +316,9 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
       One row per registration, checked against the pinned release at build time. Only{" "}
       <code>release_reference</code> and <code>cancel_search</code> mutate server state, and both
-      are idempotent. <code>extract_chromatograms</code> is the only tool that publishes a
-      structured output schema.
+      are idempotent. <code>extract_chromatograms</code> publishes the only domain-specific
+      structured output schema; the remaining tools expose SDK-generated structured wrappers around
+      their text or reference metadata.
     </p>
 
     {toolsByGroup.map((group) => (
@@ -381,7 +383,6 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
                 <th scope="col">Class</th>
                 <th scope="col">Precursor</th>
                 <th scope="col">MS2 window</th>
-                <th scope="col">SNR bands</th>
               </tr>
             </thead>
             <tbody class="font-mono">
@@ -393,7 +394,6 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
                   </td>
                   <td>{ic.precursor}</td>
                   <td>{ic.ms2}</td>
-                  <td>{ic.snr}</td>
                 </tr>
               ))}
             </tbody>
@@ -401,7 +401,8 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
         </div>
         <p class="mt-3 text-note leading-relaxed text-ink-mute">
           These are documented conventions, not measured from file headers. An explicit{" "}
-          <code>ms2_tolerance</code> overrides the class window and the response says so.
+          <code>ms2_tolerance</code> overrides the class window and the response says so. The legacy
+          5/20 SNR fields retained in the upstream profiles are not applied by QC.
         </p>
       </div>
 
@@ -443,9 +444,10 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
       </li>
       <li>
         <span class="font-mono text-ink">Structured output:</span>
-        <code>extract_chromatograms</code> publishes an <code>outputSchema</code> with{" "}
-        <code>schema_version: "1.0"</code> and returns parallel arrays in{" "}
-        <code>structuredContent</code>.
+        <code>extract_chromatograms</code> publishes a domain-specific <code>outputSchema</code>{" "}
+        with <code>schema_version: "1.0"</code> and returns parallel arrays in{" "}
+        <code>structuredContent</code>; the other tools also expose SDK-generated{" "}
+        <code>outputSchema</code>/<code>structuredContent</code> results.
       </li>
       <li>
         <span class="font-mono text-ink">Async work:</span>
@@ -454,8 +456,9 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
         in-flight jobs do not survive a restart.
       </li>
       <li>
-        <span class="font-mono text-ink">Failures:</span> boundary, format and dependency errors
-        surface as MCP tool errors with diagnostic detail in stderr logs.
+        <span class="font-mono text-ink">Failures:</span> known domain failures (boundary, format,
+        dependency and input errors) return fixed recovery guidance; unexpected failures return a
+        generic tool error, with diagnostics in stderr logs.
       </li>
     </ul>
     <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">

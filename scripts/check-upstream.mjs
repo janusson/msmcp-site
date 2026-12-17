@@ -82,14 +82,11 @@ function parseProfiles(source) {
     const body = block[1];
     const precursor = /precursor_tolerance=Tolerance\(([\d.]+),\s*"(\w+)"\)/.exec(body);
     const ms2 = /ms2_tolerance_da=([\d.]+)/.exec(body);
-    const low = /snr_low=([\d.]+)/.exec(body);
-    const high = /snr_high=([\d.]+)/.exec(body);
-    if (!precursor || !ms2 || !low || !high) continue;
+    if (!precursor || !ms2) continue;
     profiles.push({
       name,
       precursor: `${Number(precursor[1]).toFixed(1)} ${precursor[2]}`,
       ms2: `${Number(ms2[1]) < 0.1 ? Number(ms2[1]).toFixed(2) : Number(ms2[1]).toFixed(1)} Da`,
-      snr: `${Number(low[1])} / ${Number(high[1])}`,
     });
   }
   return profiles;
@@ -140,7 +137,7 @@ async function main() {
   check(`upstream requires Python ${RELEASE.python}+`, python.includes(RELEASE.python), python);
 
   const extras = [...pyproject.matchAll(/^([a-z]+)\s*=\s*\[/gm)].map((m) => m[1]).filter(Boolean);
-  for (const extra of ["imaging", "chem", "ml"]) {
+  for (const extra of ["imaging", "chem", "numpress", "ml"]) {
     check(`optional extra \"${extra}\" still exists`, extras.includes(extra), extras.join(", "));
   }
 
@@ -164,11 +161,8 @@ async function main() {
     const upstream = profiles.find((profile) => profile.name === expected.name);
     check(
       `instrument class ${expected.name} matches upstream defaults`,
-      upstream &&
-        upstream.precursor === expected.precursor &&
-        upstream.ms2 === expected.ms2 &&
-        upstream.snr === expected.snr,
-      upstream ? `${upstream.precursor}; ${upstream.ms2}; ${upstream.snr}` : "missing",
+      upstream && upstream.precursor === expected.precursor && upstream.ms2 === expected.ms2,
+      upstream ? `${upstream.precursor}; ${upstream.ms2}` : "missing",
     );
   }
 

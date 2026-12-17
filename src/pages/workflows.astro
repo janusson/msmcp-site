@@ -91,7 +91,7 @@ const runLevelSteps = [
   },
   {
     title: "Score the run's quality",
-    body: "generate_qc_summary reports spectrum and TIC counts, peak density, an estimated SNR and the prevalence of ten diagnostic immonium and oxonium ions. It scans no more than MSMCP_MAX_SPECTRA and says explicitly when full-acquisition coverage is unconfirmed.",
+    body: "generate_qc_summary reports spectrum and TIC counts, peak density, the observed intensity distribution (median and unscaled MAD over finite positive values), source precursor activation where stated, diagnostic m/z coincidences and isolation-window metadata. These are descriptive metrics, not a noise floor, calibrated SNR or purity estimate. It scans no more than MSMCP_MAX_SPECTRA and says explicitly when full-acquisition coverage is unconfirmed.",
     call: 'generate_qc_summary(file_path="/data/run.mzML", instrument_class="orbitrap")',
   },
   {

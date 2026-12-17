@@ -621,12 +621,12 @@ export function analyzeDist(distDir = "dist") {
       classProblems.push(`${expected.name}: ${rows.length} rows`);
       continue;
     }
-    const [label, precursor, ms2, snr] = rows[0].cells;
+    const [label, precursor, ms2] = rows[0].cells;
     if (!new RegExp(`^${expected.name}(?:\\s|$)`).test(label ?? "")) {
       classProblems.push(`${expected.name}: unexpected label "${label}"`);
     }
-    [expected.precursor, expected.ms2, expected.snr].forEach((want, i) => {
-      const got = [precursor, ms2, snr][i];
+    [expected.precursor, expected.ms2].forEach((want, i) => {
+      const got = [precursor, ms2][i];
       if (got !== want)
         classProblems.push(`${expected.name}: expected "${want}", got "${got ?? ""}"`);
     });
@@ -766,7 +766,7 @@ export function analyzeDist(distDir = "dist") {
   );
 
   // A formatter that drops the space in front of `{expression}` welds words —
-  // "MSMCP 1.0.2" becomes "MSMCP1.0.2". It still renders, so nothing above
+  // "MSMCP 1.0.3" becomes "MSMCP1.0.3". It still renders, so nothing above
   // notices, and it is only visible in a browser. Catch it on the HTML.
   const escapedVersion = RELEASE.version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const weldedRelease = new RegExp(`[A-Za-z0-9]${escapedVersion}(?!\\d)`);
