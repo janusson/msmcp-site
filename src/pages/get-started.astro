@@ -10,6 +10,7 @@ import {
   SERVER_COMMAND,
   SOURCE_SYNC_COMMAND,
   TOOL_COUNT,
+  UPSTREAM_DOCS,
   UV_TOOL_COMMAND,
   UV_URL,
   VALUES,
@@ -469,8 +470,9 @@ const troubleshooting = [
           <div>
             <dt class="font-mono text-ink">msmcp[ml]</dt>
             <dd>
-              PyTorch for embedding similarity. DreaMS weights are installed separately from source;
-              LSM-MS2 awaits public weights.
+              PyTorch for embedding similarity. DreaMS must be installed separately from source and
+              downloads its pre-trained checkpoint on first use; LSM-MS2 loads only a checkpoint
+              path you supply. Neither is used by the core analytical tools.
             </dd>
           </div>
           <div>
@@ -484,6 +486,43 @@ const troubleshooting = [
         </dl>
       </div>
     </div>
+
+    <div class="mt-6">
+      <Caution id="model-download" label="Optional models" />
+    </div>
+
+    <details class="disclosure mt-5">
+      <summary>Air-gapped / offline install from a wheelhouse</summary>
+      <div class="disclosure-body">
+        <p class="text-small leading-relaxed text-ink-soft">
+          The core server needs no network access at runtime. On a connected machine with the same
+          Python 3.13 OS and architecture, build the wheelhouse from a source checkout at tag{" "}
+          {RELEASE.version}; transfer the resulting directory to the offline host and install it
+          with no index access.
+        </p>
+        <pre
+          class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"
+        ><code>{`# Connected machine, from the ${RELEASE.version} checkout
+uv build --out-dir offline-bundle/dist
+uv export --locked --no-dev --no-emit-project --format requirements-txt -o offline-bundle/requirements.txt
+python3.13 -m pip download --only-binary=:all: -r offline-bundle/requirements.txt -d offline-bundle/wheelhouse
+cp offline-bundle/dist/msmcp-*.whl offline-bundle/wheelhouse/
+
+# Air-gapped machine
+python3.13 -m venv /opt/msmcp-venv
+/opt/msmcp-venv/bin/python -m pip install --no-index --find-links offline-bundle/wheelhouse msmcp==${RELEASE.version}
+MSMCP_ALLOWED_ROOT=/data /opt/msmcp-venv/bin/msmcp`}</code></pre>
+        <p class="mt-2 text-note leading-relaxed text-ink-mute">
+          The core wheelhouse covers mzML/MGF work and does not include optional extras or DreaMS
+          weights. The{" "}
+          <a class="prose-link" href={UPSTREAM_DOCS.distribution} target="_blank" rel="noopener">
+            distribution guide
+          </a>{" "}
+          records the tested procedure, the registry manifest and the container decision.
+        </p>
+      </div>
+    </details>
 
     <details class="disclosure mt-5">
       <summary>Source checkout, for the extras or to read the code</summary>

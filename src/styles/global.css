@@ -1,15 +1,16 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   MSMCP — design tokens
+   MSMCP — design tokens (Pacific Twilight)
 
-   Deliberately a sibling of the personal site's Kanagawa Dragon palette: the
-   same dark, low-glare canvas and warm headings, with a cooler cyan accent so
-   MSMCP reads as scientific infrastructure rather than a copy of the homepage.
+   A deep marine-night canvas with a cyan tide accent and warm parchment
+   headings: low-glare enough for long analytical reference pages, with a
+   cooler accent so MSMCP reads as scientific infrastructure. The palette is a
+   deliberate cousin of the personal site's Kanagawa Dragon theme, not a copy.
 
    A light variant follows the OS preference (prefers-color-scheme: light) so
    the page stays readable in bright environments; the dark palette remains the
-   default identity.
+   default identity. Every text pair is asserted at WCAG AA by the unit tests.
    ========================================================================== */
 
 @theme {
@@ -617,6 +618,12 @@
     .callout,
     pre {
       break-inside: avoid;
+    }
+    a[href^="http"] {
+      /* The appended URL is long and unbreakable by default; let it wrap
+         inside narrow cards and footer columns instead of widening the page. */
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     a[href^="http"]::after {
       content: " (" attr(href) ")";

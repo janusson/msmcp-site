@@ -30,7 +30,7 @@ from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 
 
 async def capture(examples_dir: Path) -> None:

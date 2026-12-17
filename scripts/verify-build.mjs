@@ -42,6 +42,7 @@ export const MAX_PAGE_BYTES = 120 * 1024;
 export const TRUSTED_EXTERNAL_PATHS = new Map([
   ["github.com", "/janusson"],
   ["pypi.org", "/project/msmcp"],
+  ["ericjanusson.ca", "/projects/"],
   ["docs.astral.sh", "/"],
   ["fonts.googleapis.com", "/"],
   ["fonts.gstatic.com", "/"],
@@ -766,7 +767,7 @@ export function analyzeDist(distDir = "dist") {
   );
 
   // A formatter that drops the space in front of `{expression}` welds words —
-  // "MSMCP 1.0.3" becomes "MSMCP1.0.3". It still renders, so nothing above
+  // "MSMCP 1.0.4" becomes "MSMCP1.0.4". It still renders, so nothing above
   // notices, and it is only visible in a browser. Catch it on the HTML.
   const escapedVersion = RELEASE.version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const weldedRelease = new RegExp(`[A-Za-z0-9]${escapedVersion}(?!\\d)`);

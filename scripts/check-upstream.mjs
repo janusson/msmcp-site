@@ -36,8 +36,10 @@ const DOC_FILES = [
   "CITATION.cff",
   "LICENSE",
   "docs/chromatograms.md",
+  "docs/distribution.md",
   "docs/sqlite_schema.md",
   "pyproject.toml",
+  "server.json",
 ];
 
 const checks = [];
@@ -254,6 +256,10 @@ async function main() {
       `PyPI requires Python ${RELEASE.python}+`,
       (pypi.info?.requires_python ?? "").includes(RELEASE.python),
       pypi.info?.requires_python,
+    );
+    check(
+      "PyPI description carries the registry ownership marker",
+      (pypi.info?.description ?? "").includes("mcp-name: io.github.janusson/msmcp"),
     );
   } catch (err) {
     check("PyPI metadata is readable", false, err.message);

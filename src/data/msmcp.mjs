@@ -18,16 +18,16 @@
 
 export const RELEASE = {
   package: "msmcp",
-  version: "1.0.3",
+  version: "1.0.4",
   python: "3.13",
   repo: "https://github.com/janusson/MSMCP",
-  /** Upstream tagged commit for 1.0.3, from `git ls-remote --tags`. */
-  commit: "98b79b2cb5ec74da9596e77c6c8b3745a2642f0c",
+  /** Upstream tagged commit for 1.0.4, from `git ls-remote --tags`. */
+  commit: "106e5ca19fdd5b8113d0cf520ba449e78888e803",
   /** ISO date of that tag's commit (upstream `git log -1`). */
-  taggedAt: "2026-12-16",
+  taggedAt: "2026-12-17",
 };
 
-/** `msmcp==1.0.3` — the pinned distribution every command installs. */
+/** `msmcp==1.0.4` — the pinned distribution every command installs. */
 export const PINNED_PACKAGE = `${RELEASE.package}==${RELEASE.version}`;
 
 /** The stdio server command: hero, quickstart, and both client configs. */
@@ -72,6 +72,8 @@ export const UPSTREAM_DOCS = {
   similarityValidation: githubBlob("VALIDATION_SIMILARITY.md"),
   significanceValidation: githubBlob("VALIDATION_SIGNIFICANCE.md"),
   architecture: githubBlob("ARCHITECTURE.md"),
+  distribution: githubBlob("docs/distribution.md"),
+  registryManifest: githubBlob("server.json"),
   chromatograms: githubBlob("docs/chromatograms.md"),
   sqliteSchema: githubBlob("docs/sqlite_schema.md"),
   citation: CITATION_URL,
@@ -79,6 +81,39 @@ export const UPSTREAM_DOCS = {
   license: LICENSE_URL,
   issues: ISSUES_URL,
 };
+
+/**
+ * Related projects in the same ecosystem. Links point only at public pages:
+ * MassFlow and ChromaMCP have public repositories, while MassPilot is a
+ * proprietary in-development project described on the author's public site.
+ * None of these projects is a runtime dependency of core MSMCP.
+ */
+export const RELATED_PROJECTS = [
+  {
+    id: "massflow",
+    name: "MassFlow",
+    status: "Exploratory alpha · MIT",
+    href: "https://github.com/janusson/MassFlow",
+    summary:
+      "Local, chemically informed MS/MS spectral library-search engine with reproducible analytical data. MSMCP's core mzML/MGF readers are independent of it, and the optional imaging extra is the separate lowercase imaging distribution.",
+  },
+  {
+    id: "chromamcp",
+    name: "ChromaMCP",
+    status: "Specification · no implementation yet",
+    href: "https://github.com/janusson/ChromaMCP",
+    summary:
+      "Specification for chromatographic domain tools in AI-assisted scientific workflows. MSMCP's bounded chromatogram extraction does not implement ChromaMCP, and the two are not runtime dependencies of one another.",
+  },
+  {
+    id: "masspilot",
+    name: "MassPilot",
+    status: "Proprietary · in development",
+    href: "https://ericjanusson.ca/projects/#masspilot",
+    summary:
+      "Analytical chemistry workbench and evidence-review prototype for LC-HRMS identifications. Described on the author's project page; no public repository or released integration with MSMCP.",
+  },
+];
 
 /** Pinned in-page anchors into upstream Markdown (checked by `make check-links`). */
 export const UPSTREAM_ANCHORS = {
@@ -163,7 +198,7 @@ export const ROUTES = [
   },
 ];
 
-/** Instrument-class defaults from `src/msmcp/instruments.py` at 1.0.3. */
+/** Instrument-class defaults from `src/msmcp/instruments.py` at 1.0.4. */
 export const INSTRUMENT_CLASSES = [
   {
     name: "generic",
@@ -202,7 +237,7 @@ export const INSTRUMENT_CLASSES = [
   },
 ];
 
-/** The 14 canonical adducts `predict_adduct_offset` accepts (1.0.3). */
+/** The 14 canonical adducts `predict_adduct_offset` accepts (1.0.4). */
 export const ADDUCTS = [
   "[M+H]+",
   "[M+Na]+",
@@ -220,7 +255,7 @@ export const ADDUCTS = [
   "[M+Na-2H]-",
 ];
 
-/** Environment variables and their documented 1.0.3 defaults. */
+/** Environment variables and their documented 1.0.4 defaults. */
 export const ENV_VARS = [
   {
     name: "MSMCP_ALLOWED_ROOT",
@@ -447,7 +482,7 @@ export const TOOLS = [
     limits:
       "Each side needs exactly one source and at least one peak; m/z must be finite and positive and intensity finite and non-negative. The window defaults to the class (0.02 Da for generic).",
     caveats:
-      "A score is a normalised intensity agreement over all peaks, not a probability; embeddings require real model weights and raise rather than returning a plausible number.",
+      "A score is a normalised intensity agreement over all peaks, not a probability; embeddings require real model weights and raise rather than returning a plausible number. The optional DreaMS backend downloads its pre-trained checkpoint on first use; classical scoring never does.",
     call: "compute_cosine(query_peaks=[[120.0808, 100.0], [136.0757, 60.0]], reference_peaks=[[120.0808, 100.0], [136.0757, 60.0], [500.1000, 55.0]])",
   },
   {
@@ -497,7 +532,7 @@ export const TOOLS = [
     limits:
       "MSP/NIST text, MGF and SQLite libraries are read from disk behind the allowed root; an unsupported format is refused unless MSMCP_LIBRARY_FALLBACK=synthetic opts into the labelled demonstration library. Non-MS2 and peakless queries are refused; the precursor gate applies only when the query is MS2 and states a usable positive precursor — a missing or non-physical precursor is reported as gate not applied (fragment-only exploratory).",
     caveats:
-      "Hits are candidates ranked by the stated scorer; only the displayed top-20 records are retained in job memory. Every score must be finite in [0, 1] or the job fails, so a negative learned cosine is currently outside the contract. Significance is uncalibrated: no p-values, q-values or FDR claim.",
+      "Hits are candidates ranked by the stated scorer; only the displayed top-20 records are retained in job memory. Every score must be finite in [0, 1] or the job fails, so a negative learned cosine is currently outside the contract. Significance is uncalibrated: no p-values, q-values or FDR claim. Embedding scoring is optional and separate from the offline core; the DreaMS backend downloads its checkpoint on first use, while LSM-MS2 loads only a checkpoint path you supply.",
     call: 'search_library(database_file="/data/libraries/library.msp", spectrum_reference="ptr:spectrum:…", instrument_class="orbitrap")',
   },
   {
@@ -613,7 +648,7 @@ export const LIBRARY_FORMATS = [
 ];
 
 /**
- * Validation status per capability, from SCIENTIFIC_VALIDATION.md §2 at 1.0.3.
+ * Validation status per capability, from SCIENTIFIC_VALIDATION.md §2 at 1.0.4.
  * Statuses are the upstream vocabulary and are not softened here.
  */
 export const VALIDATION_STATUSES = [
@@ -833,5 +868,16 @@ export const CAUTIONS = [
     id: "local",
     text: "MSMCP is a local child-process stdio server, not a hosted API.",
     pages: ["index.html", "get-started/index.html", "security/index.html"],
+  },
+  {
+    id: "model-download",
+    text: "The core server makes no network calls; the optional DreaMS embedding backend downloads its pre-trained checkpoint on first use, while LSM-MS2 loads only a checkpoint path you supply.",
+    pages: [
+      "index.html",
+      "get-started/index.html",
+      "tools/index.html",
+      "interpretation/index.html",
+      "security/index.html",
+    ],
   },
 ];
