@@ -178,6 +178,12 @@ const cosine = VALUES.cosine;
           <code>isotopologues</code> before concluding that the envelope does not fit.
         </p>
         <p>
+          M is anchored on the lightest stable isotope of each element. For Fe and Se that is not
+          the most abundant isotope, so the report states that its quoted monoisotopic mass is not
+          the IUPAC value (which uses the most abundant isotope); read that note before comparing
+          against an external mass table.
+        </p>
+        <p>
           The algorithm and its constants are validated against an independent transcription and
           expansion; the constants themselves are cited from AME2020 and CIAAW rather than
           re-measured. See{" "}
@@ -244,9 +250,14 @@ const cosine = VALUES.cosine;
     <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
       Embedding scorers (<code>dreams</code>, <code>lsm-ms2</code>) compare whole-spectrum vectors
       and require real model weights. When a model is unavailable the tool raises rather than
-      returning a number that looks learned. Embedding similarity has no independent reference
-      validation in this release.
+      returning a number that looks learned. Library search requires every score to be finite in [0,
+      1]; a non-finite or out-of-range score fails the job, and a negative learned cosine is
+      currently outside the contract rather than remapped. Embedding similarity has no independent
+      reference validation in this release.
     </p>
+    <div class="mt-5">
+      <Caution id="model-download" label="Optional models" />
+    </div>
   </section>
 
   <section id="search" class="shell scroll-mt-24 pb-14 md:pb-20">
@@ -264,8 +275,10 @@ const cosine = VALUES.cosine;
       </p>
       <p>
         Ask of any hit table: which library answered it, which scorer and window were used, how many
-        records were excluded before ranking, and whether the library was real or the labelled
-        synthetic fallback. All four are printed.
+        records were excluded before ranking, and whether a labelled synthetic demonstration library
+        was explicitly enabled with <code>MSMCP_LIBRARY_FALLBACK=synthetic</code>. All four are
+        printed. Reports display up to the top 20 candidates while retaining the full ranked count
+        in the report, summary and provenance.
       </p>
       <p>
         In the pinned validation experiment, top-1 recovery of a compound deliberately present in

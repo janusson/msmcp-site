@@ -26,11 +26,15 @@ const limitations = [
   ],
   [
     "Readers are narrow by design",
-    "mzML/MGF are parsed by MSMCP itself. imzML needs the optional imaging extra. Vendor formats are refused with conversion guidance, and MS-Numpress arrays need pynumpress.",
+    "mzML/MGF are parsed by MSMCP itself. imzML needs the optional imaging extra, and MS-Numpress arrays need the numpress extra (pynumpress 0.1.5). Vendor formats are refused with conversion guidance.",
   ],
   [
-    "Embedding models are optional and asymmetric",
-    "DreaMS runs real inference when installed from source. LSM-MS2 awaits public weights and needs a checkpoint you supply. Neither is required for the core server.",
+    "Unsupported libraries are refused",
+    "search_library reads MSP/NIST, MGF and compatible SQLite libraries. Any other path is refused unless MSMCP_LIBRARY_FALLBACK=synthetic explicitly enables the labelled demonstration library.",
+  ],
+  [
+    "Embedding models are optional and may download",
+    "The core server and classical scoring make no network calls. DreaMS runs real inference when installed separately from source and downloads its pre-trained checkpoint on first use; LSM-MS2 loads only a checkpoint path you supply. Neither is required for the offline core, and no automatic network call belongs in the core analytical path.",
   ],
   [
     "Large imaging acquisitions are bounded elsewhere",
@@ -38,7 +42,7 @@ const limitations = [
   ],
   [
     "Provenance digests have a budget",
-    "Tools that use the shared helper skip the digest above 64 MiB and report it as absent. extract_chromatograms instead requires a digest within the configured file-size budget.",
+    "load_spectrum and extract_chromatograms require a complete SHA-256 content digest within MSMCP_MAX_FILE_SIZE_BYTES and refuse a source whose digest cannot be completed. Other provenance capture uses a 64 MiB budget and reports the digest as absent above it. A digest establishes content identity, not authentication.",
   ],
 ];
 ---
@@ -49,12 +53,13 @@ const limitations = [
     <h1 class="mt-3 section-heading">A local, single-user server with a filesystem boundary.</h1>
     <p class="mt-4 page-intro">
       MSMCP is spawned by your MCP host as a child process with your credentials. It is not a
-      service, it authenticates nobody, and it has no network surface. The boundary that matters is
-      the allowed root — plus the fact that anyone who can drive the host can drive the server.
+      service, it authenticates nobody, and it opens no network listener. The boundary that matters
+      is the allowed root — plus the fact that anyone who can drive the host can drive the server.
     </p>
 
     <div class="mt-6 grid gap-4 md:grid-cols-2">
       <Caution id="local" label="Deployment boundary" />
+      <Caution id="model-download" label="Optional models" />
       <div class="callout">
         <span class="callout-label">Trust boundary</span>
         <p class="text-small leading-relaxed text-ink">
@@ -67,12 +72,19 @@ const limitations = [
 
   <section id="data" class="shell scroll-mt-24 pb-14 md:pb-20">
     <p class="eyebrow">01 · Local data</p>
-    <h2 class="mt-3 section-heading">What leaves the machine: nothing on MSMCP's side.</h2>
+    <h2 class="mt-3 section-heading">The core makes no outbound requests.</h2>
     <div class="max-w-3xl space-y-4 text-small leading-relaxed text-ink-soft">
       <p>
-        The server makes no network calls of its own, stores no credentials, and requires no API
-        key. Files are opened read-only. Search libraries are read through the same policy as
-        acquisitions, and MSMCP never writes to a library file.
+        The core server uses stdio only, stores no credentials, requires no API key, and makes no
+        runtime network calls. Files are opened read-only. Search libraries are read through the
+        same policy as acquisitions, and MSMCP never writes to a library file.
+      </p>
+      <p>
+        The optional embedding backends are the documented exception and are never invoked by
+        classical scoring or the core analytical tools. DreaMS must be installed separately from
+        source and downloads its pre-trained checkpoint on first use; LSM-MS2 loads only the
+        checkpoint path you supply. An air-gapped deployment should omit the ML extras or avoid
+        embedding scoring.
       </p>
       <p>
         The honest caveat is the host. Whatever your MCP client sends to its model provider —

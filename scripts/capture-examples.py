@@ -30,21 +30,25 @@ from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-VERSION = "1.0.2"
+VERSION = "1.0.4"
 
 
 async def capture(examples_dir: Path) -> None:
     with tempfile.TemporaryDirectory() as workdir:
+        root = Path(workdir)
+        fixture_paths = {}
         for name in ("caffeine_spectrum.mgf", "caffeine_library.msp"):
             source = examples_dir / name
             if not source.exists():
                 sys.exit(f"missing fixture: {source}")
-            (Path(workdir) / name).write_bytes(source.read_bytes())
+            target = root / name
+            target.write_bytes(source.read_bytes())
+            fixture_paths[name] = target
 
         params = StdioServerParameters(
             command="uvx",
             args=["--python", "3.13", "--from", f"msmcp=={VERSION}", "msmcp"],
-            env={**os.environ, "MSMCP_ALLOWED_ROOT": workdir},
+            env={**os.environ, "MSMCP_ALLOWED_ROOT": str(root)},
         )
         async with stdio_client(params) as (read, write):
             async with ClientSession(read, write) as session:
@@ -75,14 +79,16 @@ async def capture(examples_dir: Path) -> None:
                         [500.1, 55.0],
                     ],
                 )
-                await call("list_spectra", file_path="caffeine_spectrum.mgf")
+                await call("list_spectra", file_path=str(fixture_paths["caffeine_spectrum.mgf"]))
                 loaded = await call(
-                    "load_spectrum", file_path="caffeine_spectrum.mgf", spectrum_index=0
+                    "load_spectrum",
+                    file_path=str(fixture_paths["caffeine_spectrum.mgf"]),
+                    spectrum_index=0,
                 )
                 reference = json.loads(loaded)["reference"]
                 dispatched = await call(
                     "search_library",
-                    database_file="caffeine_library.msp",
+                    database_file=str(fixture_paths["caffeine_library.msp"]),
                     spectrum_reference=reference,
                     instrument_class="orbitrap",
                 )

@@ -8,8 +8,10 @@ import {
   ACQUISITION_FORMATS,
   ADDUCTS,
   CAUTIONS,
+  ENV_VARS,
   INSTRUMENT_CLASSES,
   LIBRARY_FORMATS,
+  RELATED_PROJECTS,
   RELEASE,
   ROUTES,
   SERVER_ARGS,
@@ -123,14 +125,23 @@ describe("data module invariants", () => {
   });
 
   it("pins a version and a Python floor consistently across every command", () => {
-    assert.equal(RELEASE.version, "1.0.2");
+    assert.equal(RELEASE.version, "1.0.4");
     assert.equal(RELEASE.python, "3.13");
+    assert.equal(RELEASE.commit, "106e5ca19fdd5b8113d0cf520ba449e78888e803");
     assert.ok(SERVER_COMMAND.endsWith("msmcp"));
     assert.equal(
       SERVER_COMMAND,
       `uvx --python ${RELEASE.python} --from msmcp==${RELEASE.version} msmcp`,
     );
-    assert.deepEqual(SERVER_ARGS, ["--python", "3.13", "--from", "msmcp==1.0.2", "msmcp"]);
+    assert.deepEqual(SERVER_ARGS, ["--python", "3.13", "--from", "msmcp==1.0.4", "msmcp"]);
+  });
+
+  it("links the related projects at public URLs without claiming an integration", () => {
+    const projects = Object.fromEntries(RELATED_PROJECTS.map((project) => [project.id, project]));
+    assert.deepEqual(Object.keys(projects).sort(), ["chromamcp", "massflow", "masspilot"]);
+    assert.equal(projects.massflow.href, "https://github.com/janusson/MassFlow");
+    assert.equal(projects.chromamcp.href, "https://github.com/janusson/ChromaMCP");
+    assert.equal(projects.masspilot.href, "https://ericjanusson.ca/projects/#masspilot");
   });
 
   it("keeps captured scientific values in the shape the pages render", () => {
@@ -141,6 +152,16 @@ describe("data module invariants", () => {
     assert.equal(VALIDATION_CAPABILITIES.filter((c) => c.status === "VALIDATED").length, 2);
     assert.equal(INSTRUMENT_CLASSES.length, 5);
     assert.equal(LIBRARY_FORMATS.at(-1).id, "synthetic");
+    assert.equal(LIBRARY_FORMATS.at(-1).support, "Refused by default");
+    assert.deepEqual(
+      ENV_VARS.find((entry) => entry.name === "MSMCP_LIBRARY_FALLBACK"),
+      {
+        name: "MSMCP_LIBRARY_FALLBACK",
+        defaultVal: "refuse",
+        effect:
+          "refuse fails a search whose library is in an unsupported format; the exact value synthetic runs the labelled demonstration library instead. Any other value refuses.",
+      },
+    );
     assert.equal(
       ACQUISITION_FORMATS.find((f) => f.id === "vendor").support.includes("Refused"),
       true,
@@ -309,7 +330,10 @@ describe("external link policy", () => {
     for (const href of [
       "https://github.com/janusson/MSMCP",
       "https://github.com/janusson/MSMCP/issues",
-      "https://pypi.org/project/msmcp/1.0.2/",
+      "https://github.com/janusson/MassFlow",
+      "https://github.com/janusson/ChromaMCP",
+      "https://pypi.org/project/msmcp/1.0.4/",
+      "https://ericjanusson.ca/projects/#masspilot",
       "https://docs.astral.sh/uv/",
       "https://fonts.googleapis.com/css2?family=Inter",
     ]) {
@@ -318,6 +342,7 @@ describe("external link policy", () => {
     for (const href of [
       "http://github.com/janusson/MSMCP",
       "https://github.com/someone-else/repo",
+      "https://ericjanusson.ca/",
       "https://evil.example/x",
       "https://user:pass@github.com/janusson/MSMCP",
       "https://github.com:8443/janusson/MSMCP",
@@ -340,14 +365,14 @@ describe("external link policy", () => {
 describe("check-links documentation anchors", () => {
   it("maps a GitHub blob URL to raw Markdown, and nothing else", () => {
     assert.equal(
-      rawMarkdownUrl("https://github.com/janusson/MSMCP/blob/1.0.2/docs/chromatograms.md#schema"),
-      "https://raw.githubusercontent.com/janusson/MSMCP/1.0.2/docs/chromatograms.md",
+      rawMarkdownUrl("https://github.com/janusson/MSMCP/blob/1.0.4/docs/chromatograms.md#schema"),
+      "https://raw.githubusercontent.com/janusson/MSMCP/1.0.4/docs/chromatograms.md",
     );
     assert.equal(
-      rawMarkdownUrl("https://github.com/janusson/MSMCP/tree/1.0.2/examples"),
+      rawMarkdownUrl("https://github.com/janusson/MSMCP/tree/1.0.4/examples"),
       undefined,
     );
-    assert.equal(rawMarkdownUrl("https://github.com/janusson/MSMCP/blob/1.0.2/LICENSE"), undefined);
+    assert.equal(rawMarkdownUrl("https://github.com/janusson/MSMCP/blob/1.0.4/LICENSE"), undefined);
     assert.equal(rawMarkdownUrl("https://evil.example/blob/main/x.md"), undefined);
     assert.equal(rawMarkdownUrl("not a url"), undefined);
   });
@@ -372,10 +397,10 @@ describe("check-links documentation anchors", () => {
   it("collects only Markdown links that carry a fragment, whatever the quoting", () => {
     const html = buildValidHtmlFixture().replace(
       "</body>",
-      "<a href='https://github.com/janusson/MSMCP/blob/1.0.2/README.md#security-notes'>x</a></body>",
+      "<a href='https://github.com/janusson/MSMCP/blob/1.0.4/README.md#security-notes'>x</a></body>",
     );
     assert.deepEqual(extractFragmentLinks(html), [
-      "https://github.com/janusson/MSMCP/blob/1.0.2/README.md#security-notes",
+      "https://github.com/janusson/MSMCP/blob/1.0.4/README.md#security-notes",
     ]);
   });
 

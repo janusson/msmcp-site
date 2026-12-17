@@ -6,7 +6,10 @@ computational mass spectrometry.
 
 **Live at:** https://msmcp.dev — deployed from this repository to GitHub Pages.
 
-The site documents **MSMCP 1.0.2** (tagged 2026-11-08, commit `4aa0520`). It exists
+The site documents **MSMCP 1.0.4** (tagged 2026-12-17, commit `106e5ca`; published on
+PyPI 2026-12-17), the latest published release. The `1.1.0` release candidate lives
+upstream in a draft PR and is deliberately not advertised here until publication is
+verified. It exists
 to answer, for an analytical chemist who understands LC-MS/MS but not MCP
 internals:
 
@@ -72,8 +75,8 @@ Graph and Twitter cards — is in `<head>` on every route.
 - the three install commands and the two client configurations' arguments;
 - the registered tool inventory, with inputs, outputs, file/reference/state
   behaviour, limits and caveats;
-- acquisition and library format matrices, including SQLite and the synthetic
-  fallback;
+- acquisition and library format matrices, including SQLite and the opt-in
+  synthetic demonstration fallback;
 - instrument-class defaults, the 14 canonical adducts, environment variables and
   their defaults;
 - validation capabilities, statuses, evidence classes and limitations;
@@ -135,32 +138,33 @@ during this work:
 
 | Claim on the site                                    | Source                                                                                                       |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Version, Python floor, extras                        | `pyproject.toml` at tag `1.0.2`                                                                              |
-| Published on PyPI as 1.0.2                           | `https://pypi.org/pypi/msmcp/json` (checked by `check-upstream`)                                             |
-| Tool names, arguments, defaults, limits              | `src/msmcp/tools/*.py` at `1.0.2`                                                                            |
+| Version, Python floor, extras                        | `pyproject.toml` at tag `1.0.4`                                                                              |
+| Published on PyPI as 1.0.4                           | `https://pypi.org/pypi/msmcp/json` (checked by `check-upstream`)                                             |
+| Tool names, arguments, defaults, limits              | `src/msmcp/tools/*.py` at `1.0.4`                                                                            |
 | Instrument-class tolerances                          | `src/msmcp/instruments.py`                                                                                   |
 | 14 canonical adducts                                 | `src/msmcp/tools/chem.py` (`_ADDUCT_DB`)                                                                     |
 | Environment variables and defaults                   | `README.md` configuration table, cross-checked against `security.py`, `state/store.py`, `models/backends.py` |
 | Acquisition formats                                  | `src/msmcp/ingest.py`, `massflow_io.py`, README input-format table                                           |
 | Library formats                                      | `src/msmcp/library.py` (`MSP_SUFFIXES`, `MGF_SUFFIXES`, `SQLITE_SUFFIXES`), `docs/sqlite_schema.md`          |
-| Context gating and synthetic fallback                | `CHANGELOG.md`, `tools/search.py`, `VALIDATION_SIGNIFICANCE.md`                                              |
+| Context gating and opt-in synthetic fallback         | `CHANGELOG.md`, `tools/search.py`, `VALIDATION_SIGNIFICANCE.md`                                              |
+| Descriptive QC metrics (no SNR or purity estimate)   | `tools/qc.py`, `CHANGELOG.md`, `examples/README.md`                                                          |
+| Content-digest budget for `load_spectrum`            | `tools/io.py`, `SCIENTIFIC_VALIDATION.md` §7                                                                 |
 | Validation statuses, scopes, limitations             | `SCIENTIFIC_VALIDATION.md` §2–§7                                                                             |
 | Similarity numbers (ρ = 0.9995, top-1 = 0.7360)      | `VALIDATION_SIMILARITY.md`                                                                                   |
 | Chromatogram schema and bounds                       | `docs/chromatograms.md`                                                                                      |
 | Security boundaries                                  | `README.md` security notes, `ARCHITECTURE.md`                                                                |
 | Isotope, adduct, precursor, cosine and search output | Captured from the released tools; see below                                                                  |
+| Offline wheelhouse procedure and distribution notes  | `docs/distribution.md` at `1.0.4`                                                                            |
+| Registry manifest and ownership marker               | `server.json` and PyPI metadata at `1.0.4` (marker checked by `check-upstream`)                              |
+| Optional DreaMS checkpoint download                  | `src/msmcp/models/backends.py` (`PreTrainedModel.from_name` on first use)                                    |
 
-Two places where upstream prose lags its code — both resolved in favour of the
-code and recorded here so the next maintainer does not "fix" the site backwards:
+Prose lags resolved in favour of the published artefact:
 
-- The 1.0.2 `README.md` still says the project "does not currently claim a
-  published PyPI distribution", while PyPI publishes 1.0.2. The site documents the
-  published distribution because the package metadata says so.
-- The 1.0.2 README roadmap lists a local SQLite peak store as "still to come",
-  while `src/msmcp/library.py` ships a `SQLiteLibraryProvider` and
-  `docs/sqlite_schema.md` documents its schema. The site documents SQLite as a
-  supported library format, with its schema requirement, because the code reads
-  it.
+- The `1.0.3` tag's README still named `1.0.2`; `1.0.4` corrected its status
+  block and added the offline installation procedure and registry manifest. The
+  site follows the published package (PyPI metadata, wheel and tag), not stale
+  prose. `1.0.4` changes distribution and documentation only; no analytical
+  code changed from `1.0.3`, so the captured scientific values are unchanged.
 
 ### Claims removed or corrected from the previous single page
 
@@ -203,15 +207,15 @@ above are what the tools print, not analytical results.
 
 ```bash
 # Fetch the pinned fixtures (outside this repository).
-git clone --depth 1 --branch 1.0.2 https://github.com/janusson/MSMCP.git /tmp/MSMCP-1.0.2
+git clone --depth 1 --branch 1.0.4 https://github.com/janusson/MSMCP.git /tmp/MSMCP-1.0.4
 
 # Run the same calls the pages quote, through a real stdio session.
 uv run --with "mcp[cli]>=2.2.0" python scripts/capture-examples.py \
-    --examples-dir /tmp/MSMCP-1.0.2/examples
+    --examples-dir /tmp/MSMCP-1.0.4/examples
 
 # Verify the fixture bytes match the published digests.
-shasum -a 256 /tmp/MSMCP-1.0.2/examples/caffeine_spectrum.mgf \
-               /tmp/MSMCP-1.0.2/examples/caffeine_library.msp
+shasum -a 256 /tmp/MSMCP-1.0.4/examples/caffeine_spectrum.mgf \
+               /tmp/MSMCP-1.0.4/examples/caffeine_library.msp
 ```
 
 Copy any changed values into `VALUES`, then run `make all`. If a value changes
@@ -220,10 +224,11 @@ without an intentional release bump, the build fails before the site ships.
 ### Headless verification path
 
 `/get-started/` documents an optional stdio smoke test for hosts that have no desktop:
-a CI container or a remote shell. The pinned release ships no headless script of its
-own, so the page quotes a minimal standard-library client instead. Its captured output
-uses the same `VALUES.caffeine` numbers asserted above, so a release change that moves
-them breaks the build rather than the page.
+a CI container or a remote shell. The published wheel exposes only the `msmcp` stdio
+entry point (upstream's source checkout adds example workflow scripts under
+`examples/`), so the page quotes a minimal standard-library client for a wheel-only
+headless check. Its captured output uses the same `VALUES.caffeine` numbers asserted
+above, so a release change that moves them breaks the build rather than the page.
 
 ## Updating the pinned release
 
@@ -326,6 +331,10 @@ server and a Chromium binary (`CHROME`, default
 
 ## Design and accessibility decisions
 
+- **Pacific Twilight aesthetic:** a deep marine-night canvas, cyan tide accent
+  and warm parchment headings for the dark theme, paired with a warm-paper
+  light theme under `prefers-color-scheme: light`. The tokens live in
+  `src/styles/global.css`; no decorative imagery or redraw-on-scroll effects.
 - Semantic landmarks on every route: one `<h1>`, non-skipping heading order,
   distinct `<nav>` labels, a focusable `<main>` skip target, and
   `aria-current="page"` on the current route.
@@ -347,10 +356,27 @@ server and a Chromium binary (`CHROME`, default
   description for assistive technology, and repeats every value in a table.
   There are no decorative spectra or invented peak plots anywhere else.
 
+## Ecosystem, privacy and optional-model disclosures
+
+- The landing page and footer link the related projects: **MassFlow**
+  (`github.com/janusson/MassFlow`), **ChromaMCP**
+  (`github.com/janusson/ChromaMCP`) and **MassPilot** (its public description
+  at `ericjanusson.ca/projects/#masspilot`, because its repository is private).
+  None is described as a runtime dependency or shipped integration.
+- The security and get-started pages state that the **core server** makes no
+  runtime network calls, while the optional DreaMS embedding backend downloads
+  its pre-trained checkpoint on first use and LSM-MS2 loads only a checkpoint
+  path supplied by the operator. The same disclosure is a required caution on
+  the overview, tools, interpretation, get-started and security pages, checked
+  by `verify-build`.
+- `/get-started/` documents the offline wheelhouse install from
+  `docs/distribution.md`; the core wheelhouse deliberately excludes optional
+  extras and model weights.
+
 ## Provenance of the examples on the site
 
 - **Library search demo:** reproduces the synthetic caffeine fixtures shipped in
-  release 1.0.2 (`examples/caffeine_spectrum.mgf` against
+  release 1.0.4 (`examples/caffeine_spectrum.mgf` against
   `examples/caffeine_library.msp`). Because the query duplicates a library record,
   this verifies tool mechanics only — not identification accuracy or statistical
   significance. Production `search_library` reports no p-values, q-values or

@@ -3,7 +3,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Caution from "../components/Caution.astro";
 import {
   EXAMPLE_ROOT,
-  PINNED_PACKAGE,
   PIP_COMMAND,
   PYPI_RELEASE_URL,
   RELEASE,
@@ -11,6 +10,7 @@ import {
   SERVER_COMMAND,
   SOURCE_SYNC_COMMAND,
   TOOL_COUNT,
+  UPSTREAM_DOCS,
   UV_TOOL_COMMAND,
   UV_URL,
   VALUES,
@@ -140,7 +140,7 @@ const troubleshooting = [
   ],
   [
     "MissingDependencyError",
-    "The optional decoder for that file is not installed: imzML needs the imaging extra, and MS-Numpress arrays need pynumpress. The core mzML/MGF install reads neither.",
+    "The optional decoder for that file is not installed: imzML needs the imaging extra, and MS-Numpress arrays need the numpress extra (pynumpress 0.1.5). The core mzML/MGF install reads neither; the error text names the extra to install.",
   ],
   [
     "A search job is reported as failed after a restart",
@@ -294,10 +294,10 @@ const troubleshooting = [
       Everything above assumes a desktop MCP host. In a headless environment — a CI container, a
       remote shell, a server with no desktop — the same pinned wheel can be driven by a minimal
       stdio client, and that is what proves <code>initialize</code>, <code>tools/list</code>,{" "}
-      <code>load_spectrum</code>, <code>search_library</code> and polling work end to end.{" "}
-      {PINNED_PACKAGE} ships no headless script of its own, so the client below is the documented
-      fallback: it was run against the published wheel to capture the output quoted here, on macOS
-      27.2.1 arm64 with Python 3.13.12 and uv 0.13.12.
+      <code>load_spectrum</code>, <code>search_library</code> and polling work end to end. The
+      published wheel exposes only the <code>msmcp</code> stdio entry point, so the client below is
+      the documented headless fallback: it was run against the published wheel to capture the output
+      quoted here, on macOS 27.3 arm64 with uv 0.13.12 (uv-managed Python 3.13.18).
     </p>
 
     <div class="mt-7 grid gap-5 lg:grid-cols-2">
@@ -470,20 +470,59 @@ const troubleshooting = [
           <div>
             <dt class="font-mono text-ink">msmcp[ml]</dt>
             <dd>
-              PyTorch for embedding similarity. DreaMS weights are installed separately from source;
-              LSM-MS2 awaits public weights.
+              PyTorch for embedding similarity. DreaMS must be installed separately from source and
+              downloads its pre-trained checkpoint on first use; LSM-MS2 loads only a checkpoint
+              path you supply. Neither is used by the core analytical tools.
             </dd>
           </div>
           <div>
-            <dt class="font-mono text-ink">pynumpress</dt>
+            <dt class="font-mono text-ink">msmcp[numpress]</dt>
             <dd>
-              Standalone decoder needed only for MS-Numpress-compressed mzML arrays. zlib works out
-              of the box.
+              Pins <code>pynumpress 0.1.5</code> for MS-Numpress-compressed mzML arrays (linear,
+              PIC, SLOF and zlib-combined forms). Without it the reader fails closed; plain zlib
+              works out of the box.
             </dd>
           </div>
         </dl>
       </div>
     </div>
+
+    <div class="mt-6">
+      <Caution id="model-download" label="Optional models" />
+    </div>
+
+    <details class="disclosure mt-5">
+      <summary>Air-gapped / offline install from a wheelhouse</summary>
+      <div class="disclosure-body">
+        <p class="text-small leading-relaxed text-ink-soft">
+          The core server needs no network access at runtime. On a connected machine with the same
+          Python 3.13 OS and architecture, build the wheelhouse from a source checkout at tag{" "}
+          {RELEASE.version}; transfer the resulting directory to the offline host and install it
+          with no index access.
+        </p>
+        <pre
+          class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"
+        ><code>{`# Connected machine, from the ${RELEASE.version} checkout
+uv build --out-dir offline-bundle/dist
+uv export --locked --no-dev --no-emit-project --format requirements-txt -o offline-bundle/requirements.txt
+python3.13 -m pip download --only-binary=:all: -r offline-bundle/requirements.txt -d offline-bundle/wheelhouse
+cp offline-bundle/dist/msmcp-*.whl offline-bundle/wheelhouse/
+
+# Air-gapped machine
+python3.13 -m venv /opt/msmcp-venv
+/opt/msmcp-venv/bin/python -m pip install --no-index --find-links offline-bundle/wheelhouse msmcp==${RELEASE.version}
+MSMCP_ALLOWED_ROOT=/data /opt/msmcp-venv/bin/msmcp`}</code></pre>
+        <p class="mt-2 text-note leading-relaxed text-ink-mute">
+          The core wheelhouse covers mzML/MGF work and does not include optional extras or DreaMS
+          weights. The{" "}
+          <a class="prose-link" href={UPSTREAM_DOCS.distribution} target="_blank" rel="noopener">
+            distribution guide
+          </a>{" "}
+          records the tested procedure, the registry manifest and the container decision.
+        </p>
+      </div>
+    </details>
 
     <details class="disclosure mt-5">
       <summary>Source checkout, for the extras or to read the code</summary>
