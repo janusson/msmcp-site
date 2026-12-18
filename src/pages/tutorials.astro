@@ -4,7 +4,7 @@ import Caution from "../components/Caution.astro";
 import { RELEASE, UPSTREAM_DOCS, VALUES } from "../data/msmcp.mjs";
 
 const title = "Tutorials";
-const description = `Five concise, reproducible analytical tutorials using the published MSMCP ${RELEASE.version} tools, with explicit inputs, expected results, interpretation and limits.`;
+const description = `Five reproducible MSMCP ${RELEASE.version} tutorials using synthetic data: mass accuracy, isotope and adduct evidence, cosine similarity, library matching and comparability.`;
 
 const outline = [
   { id: "mass-feature", label: "1 · Accurate-mass feature" },
@@ -28,17 +28,14 @@ const comparability = VALUES.comparability;
 <BaseLayout title={title} description={description} outline={outline}>
   <section class="shell pt-12 pb-10">
     <p class="eyebrow">Tutorials</p>
-    <h1 class="mt-3 section-heading">
-      Five short tutorials you can run against the published release.
-    </h1>
+    <h1 class="mt-3 section-heading">Reproducible tutorials with MSMCP {RELEASE.version}.</h1>
     <p class="mt-4 page-intro">
-      Each tutorial uses tools in MSMCP {RELEASE.version}, states its inputs and units, shows the
-      expected output, and separates computational correctness from analytical interpretation. The
-      coffee and glucose examples use fabricated demonstration data; every value below was printed
-      by the pinned release and is checked by the site verification script.
+      Each tutorial gives inputs, units, tool calls and expected output for the published release.
+      All example data is synthetic; values are verified against the published wheel by the site
+      example script.
     </p>
     <div class="mt-5">
-      <Caution id="synthetic" label="Synthetic fixtures" />
+      <Caution id="synthetic" label="Synthetic data" />
     </div>
   </section>
 
@@ -50,8 +47,8 @@ const comparability = VALUES.comparability;
     <div class="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
       <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
         <p>
-          <strong class="text-head">Analytical question.</strong> Is an observed precursor m/z
-          195.0877 consistent with caffeine (C8H10N4O2) plus a proton under an Orbitrap assumption?
+          <strong class="text-head">Question.</strong> Is an observed precursor m/z 195.0877
+          consistent with caffeine (C8H10N4O2) plus a proton under the Orbitrap tolerance?
         </p>
         <p>
           <strong class="text-head">Required inputs.</strong> The neutral formula, the adduct
@@ -67,14 +64,13 @@ const comparability = VALUES.comparability;
           {mass.monoisotopic} Da and the [M+H]+ shift is {mass.adductShift} Da, giving{" "}
           {mass.protonatedMz} m/z. The observed 195.0877 m/z differs by {mass.passError} ppm (
           {mass.passVerdict}); an observation at 195.09 differs by {mass.rejectError} ppm (
-          {mass.rejectVerdict}). The rejection is a valid scientific negative returned with{" "}
-          <code>isError: false</code>, not a protocol failure.
+          {mass.rejectVerdict}). A rejected precursor is returned as a normal result with{" "}
+          <code>isError: false</code>.
         </p>
         <p>
-          <strong class="text-head">Failure modes and limits.</strong> A pass confirms only
-          consistency with the proposed formula and adduct under the stated tolerance. It does not
-          confirm the structure, and the rounded sum uses the displayed values; compute from
-          unrounded tool inputs when a tighter comparison is required.
+          <strong class="text-head">Limits.</strong> A pass confirms consistency with the proposed
+          formula and adduct under the stated tolerance, not structure. The displayed sum uses
+          rounded values; use unrounded inputs for tighter comparisons.
         </p>
       </div>
       <div class="min-w-0 space-y-3">
@@ -109,9 +105,9 @@ ${mass.rejectCall}`}</code></pre>
     <div class="mt-5 grid gap-5 lg:grid-cols-[1fr_1fr]">
       <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
         <p>
-          <strong class="text-head">Analytical question.</strong> What isotope envelope should
-          glucose (C6H12O6) show, and how do protonated, sodiated and doubly protonated caffeine
-          differ?
+          <strong class="text-head">Question.</strong> What isotope envelope should glucose
+          (C6H12O6) show, and what shifts apply to protonated, sodiated and doubly protonated
+          caffeine?
         </p>
         <p>
           <strong class="text-head">Required inputs.</strong> A formula and{" "}
@@ -132,11 +128,11 @@ ${mass.rejectCall}`}</code></pre>
           m/z expression divides the neutral shift by 2.
         </p>
         <p>
-          <strong class="text-head">Failure modes and limits.</strong> Unknown elements or malformed
-          formulas return <code>INVALID_FORMULA</code>; unsupported adducts return{" "}
-          <code>INVALID_ADDUCT</code>. M anchors on the lightest stable isotope (for Fe and Se that
-          is not the IUPAC most-abundant isotope), and fine structure is collapsed to nominal
-          centroids. Consistency does not establish structure.
+          <strong class="text-head">Limits.</strong> Unknown elements or malformed formulas return{" "}
+          <code>INVALID_FORMULA</code>; unsupported adducts return <code>INVALID_ADDUCT</code>. M
+          anchors on the lightest stable isotope (for Fe and Se, not the IUPAC most-abundant
+          isotope), and fine structure is collapsed to nominal centroids. Consistency does not
+          establish structure.
         </p>
       </div>
       <div class="min-w-0 space-y-3">
@@ -178,8 +174,8 @@ predict_adduct_offset(adduct_string="[M+2H]2+")`}</code></pre>
     <div class="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
       <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
         <p>
-          <strong class="text-head">Analytical question.</strong> How much intensity agreement is
-          there between two MS2 peak lists, and where do they disagree?
+          <strong class="text-head">Question.</strong> How similar are two MS2 peak lists, and which
+          reference peaks are unmatched?
         </p>
         <p>
           <strong class="text-head">Required inputs.</strong> Exactly one source per side: inline{" "}
@@ -196,10 +192,9 @@ predict_adduct_offset(adduct_string="[M+2H]2+")`}</code></pre>
           below 1.0: the score is normalised over all peaks in each spectrum.
         </p>
         <p>
-          <strong class="text-head">Limitations.</strong> Greedy query-order matching can differ
-          from another legitimate one-to-one rule when peaks compete; the upstream matching-policy
-          investigation quantifies that discrepancy. A score is a ranking value, not an
-          identification probability, confidence or calibrated error rate.
+          <strong class="text-head">Limits.</strong> Greedy query-order matching can differ from
+          other one-to-one matching rules when peaks compete; the upstream matching study measures
+          this. The score is a ranking value, not an identification probability or error rate.
         </p>
       </div>
       <div class="min-w-0 space-y-3">
@@ -209,7 +204,7 @@ predict_adduct_offset(adduct_string="[M+2H]2+")`}</code></pre>
         ><code>{cosine.call}</code></pre>
         <div class="card p-4 text-note leading-relaxed text-ink-soft">
           The two sides are synthetic inline peaks. For a file-derived query, load the spectrum once
-          and pass <code>query_reference</code> instead of pasting peaks into the conversation.
+          and pass <code>query_reference</code> instead of pasting peaks into MCP messages.
         </div>
       </div>
     </div>
@@ -223,8 +218,8 @@ predict_adduct_offset(adduct_string="[M+2H]2+")`}</code></pre>
     <div class="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
       <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
         <p>
-          <strong class="text-head">Analytical question.</strong> Several library records share the
-          query precursor m/z. Which one is the answer?
+          <strong class="text-head">Question.</strong> Several library records share the query
+          precursor m/z. How should the ranked list be read?
         </p>
         <p>
           <strong class="text-head">Required inputs.</strong> A loaded query reference and a local
@@ -244,10 +239,10 @@ predict_adduct_offset(adduct_string="[M+2H]2+")`}</code></pre>
           two have the same formula, so the tool reports similarity ranking, not identity.
         </p>
         <p>
-          <strong class="text-head">Interpretation and limits.</strong> Treat the result as a
-          candidate shortlist. Isomers and isobars need orthogonal evidence; the report states no
-          p-values, q-values or FDR, and a high score is not a probability that the assignment is
-          correct. The fixture is fabricated to demonstrate this boundary.
+          <strong class="text-head">Interpretation and limits.</strong> The result is a candidate
+          shortlist. Isomers and isobars need additional evidence; the report gives no p-values,
+          q-values or FDR, and a high score is not a probability that the assignment is correct. The
+          fixture is synthetic.
         </p>
       </div>
       <div class="min-w-0 space-y-3">
@@ -303,9 +298,8 @@ check_search_status(job_id="<job ID>")`}</code></pre>
     <div class="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
       <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
         <p>
-          <strong class="text-head">Analytical question.</strong> Are explicit mass and
-          retention-time residuals comparable within declared criteria, and what must travel with
-          that answer?
+          <strong class="text-head">Question.</strong> Are explicit mass and retention-time
+          residuals comparable within declared criteria?
         </p>
         <p>
           <strong class="text-head">Required inputs.</strong> External tolerances, explicit residual
@@ -326,12 +320,12 @@ check_search_status(job_id="<job ID>")`}</code></pre>
           <code>structuredContent</code>.
         </p>
         <p>
-          <strong class="text-head">What makes it auditable.</strong> Record the package version,
-          exact arguments, source digests or explicit inputs, declared tolerances and the returned
-          warnings/interpretation limits. For file-derived results, retain the{" "}
-          <code>provenance</code> block (operation, parameters, backend, source digest and software
-          versions) with the report. The site's <code>scripts/verify-examples.py --json-out</code>{" "}
-          demonstrates one machine-readable receipt format for these examples.
+          <strong class="text-head">Evidence record.</strong> Keep the package version, arguments,
+          input digests or explicit values, tolerances, warnings and interpretation limits with the
+          result. For file-derived results, retain the <code>provenance</code> block (operation,
+          parameters, backend, source digest and software versions). The site's{" "}
+          <code>scripts/verify-examples.py --json-out</code> writes one JSON receipt format for
+          these examples.
         </p>
         <p>
           <strong class="text-head">Limits.</strong> Observed residual ranges are not confidence

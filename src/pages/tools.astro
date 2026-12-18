@@ -13,10 +13,10 @@ import {
 } from "../data/msmcp.mjs";
 
 const title = "Tools";
-const description = `Task-oriented guidance for the ${TOOL_COUNT} tools MSMCP ${RELEASE.version} registers, followed by the complete reference for each one.`;
+const description = `Tasks and complete reference for the ${TOOL_COUNT} tools in MSMCP ${RELEASE.version}: inputs, outputs, limits and examples.`;
 
 const outline = [
-  { id: "tasks", label: "By analytical task" },
+  { id: "tasks", label: "By task" },
   { id: "reference", label: "Complete reference" },
   { id: "integration", label: "MCP integration" },
 ];
@@ -24,8 +24,8 @@ const outline = [
 const tasks = [
   {
     id: "task-inspect",
-    title: "Inspect an acquisition",
-    question: "What is in this file, and does it look like the run I think it is?",
+    title: "Inspect a data file",
+    question: "What is in this file, and which spectra does it contain?",
     input: "One local mzML file for a full summary; any supported file for an index.",
     tools: ["load_mzml_summary", "list_spectra"],
     parameters:
@@ -45,8 +45,8 @@ const tasks = [
   {
     id: "task-select",
     title: "Select and load spectra",
-    question: "Which MS2 scan should I work on, and how do I keep its peaks out of the prompt?",
-    input: "A supported acquisition (mzML, MGF or imzML) and a source spectrum index.",
+    question: "Which MS2 scan should I use, and how are its peaks kept out of MCP messages?",
+    input: "A supported data file (mzML, MGF or imzML) and a source spectrum index.",
     tools: ["list_spectra", "load_spectrum", "summarise_reference"],
     parameters:
       "ms_level filters the index; min_peaks skips empty scans. spectrum_index must sit below MSMCP_MAX_SPECTRA (default 1000).",
@@ -67,7 +67,7 @@ const tasks = [
     title: "Extract chromatograms",
     question:
       "What do the TIC, the base-peak trace and a few target-ion traces look like across the run?",
-    input: "One local mzML or mzML.gz acquisition; optionally up to 20 target m/z values.",
+    input: "One local mzML or mzML.gz data file; optionally up to 20 target m/z values.",
     tools: ["extract_chromatograms"],
     parameters:
       "targets_mz, tolerance (default 5.0) with tolerance_unit (ppm or Da, case-sensitive), ms_level (default 1), retention_time_range_min and max_spectra (default and hard maximum 10,000).",
@@ -193,8 +193,8 @@ const tasks = [
   {
     id: "task-qc",
     title: "Review run quality",
-    question: "Was this acquisition worth searching?",
-    input: "A supported acquisition file.",
+    question: "Is this data file ready to search?",
+    input: "A supported data file.",
     tools: ["generate_qc_summary"],
     parameters:
       "instrument_class sets only the diagnostic-ion m/z window (default generic: ±0.02 Da); it does not set a noise floor or SNR scale.",
@@ -269,11 +269,10 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
 <BaseLayout title={title} description={description} outline={outline}>
   <section class="shell pt-12 pb-10">
     <p class="eyebrow">Tools</p>
-    <h1 class="mt-3 section-heading">Start from the analytical question, not the function list.</h1>
+    <h1 class="mt-3 section-heading">Tools by task and complete reference.</h1>
     <p class="mt-4 page-intro">
-      MSMCP {RELEASE.version} registers {TOOL_COUNT} tools. The first half of this page is organised
-      by the question an analytical chemist asks; the second half is the complete reference,
-      including which tools touch the filesystem or server state.
+      MSMCP {RELEASE.version} exposes {TOOL_COUNT} tools. The first half groups them by common
+      tasks; the second half is the complete reference with inputs, outputs, limits and examples.
     </p>
     <div class="mt-5">
       <Caution id="candidates" />
@@ -282,7 +281,7 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
 
   <section id="tasks" class="shell scroll-mt-24 pb-14 md:pb-20">
     <p class="eyebrow">01 · By analytical task</p>
-    <h2 class="mt-3 section-heading">Eleven questions and what each tool actually establishes.</h2>
+    <h2 class="mt-3 section-heading">Common tasks and their tools.</h2>
 
     <div class="mt-8 space-y-6">
       {tasks.map((task) => (
@@ -337,9 +336,9 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
 
   <section id="reference" class="shell scroll-mt-24 pb-14 md:pb-20">
     <p class="eyebrow">02 · Complete reference</p>
-    <h2 class="mt-3 section-heading">Every registered tool, with its limits.</h2>
+    <h2 class="mt-3 section-heading">Registered tools and limits.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
-      One row per registration, checked against the pinned release at build time.{" "}
+      One entry per registered tool, checked against the pinned release at build time.{" "}
       <code>release_reference</code> and <code>cancel_search</code> are destructive/idempotent
       lifecycle controls; <code>load_spectrum</code> allocates a reference,{" "}
       <code>search_library</code> creates a job and <code>check_search_status</code> consumes the
@@ -461,7 +460,7 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
 
   <section id="integration" class="shell scroll-mt-24 pb-16 md:pb-24">
     <p class="eyebrow">03 · MCP integration</p>
-    <h2 class="mt-3 section-heading">What travels over the wire.</h2>
+    <h2 class="mt-3 section-heading">MCP integration details.</h2>
     <ul class="mt-4 max-w-3xl space-y-2 text-small leading-relaxed text-ink-soft">
       <li>
         <span class="font-mono text-ink">Transport:</span> JSON-RPC over stdio. Diagnostics go to

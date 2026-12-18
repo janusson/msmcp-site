@@ -102,7 +102,7 @@ export const RELATED_PROJECTS = [
     status: "Exploratory alpha · MIT",
     href: "https://github.com/janusson/MassFlow",
     summary:
-      "Local, chemically informed MS/MS spectral library-search engine with reproducible analytical data. MSMCP's core mzML/MGF readers are independent of it, and the optional imaging extra is the separate lowercase imaging distribution.",
+      "Local MS/MS spectral library search engine. MSMCP's mzML/MGF readers are independent of it; the optional imaging extra uses the separate lowercase imaging distribution.",
   },
   {
     id: "chromamcp",
@@ -110,7 +110,7 @@ export const RELATED_PROJECTS = [
     status: "Specification · no implementation yet",
     href: "https://github.com/janusson/ChromaMCP",
     summary:
-      "Specification for chromatographic domain tools in AI-assisted scientific workflows. MSMCP's bounded chromatogram extraction does not implement ChromaMCP, and the two are not runtime dependencies of one another.",
+      "Specification for chromatographic tools in AI-assisted workflows. MSMCP's chromatogram extraction does not implement ChromaMCP and the two are not runtime dependencies.",
   },
   {
     id: "masspilot",
@@ -118,7 +118,7 @@ export const RELATED_PROJECTS = [
     status: "Proprietary · in development",
     href: "https://ericjanusson.ca/projects/#masspilot",
     summary:
-      "Analytical chemistry workbench and evidence-review prototype for LC-HRMS identifications. Described on the author's project page; no public repository or released integration with MSMCP.",
+      "Analytical chemistry workbench and evidence-review prototype for LC-HRMS data. No public repository or released MSMCP integration.",
   },
 ];
 
@@ -158,56 +158,49 @@ export const ROUTES = [
   {
     path: "/",
     label: "Overview",
-    description:
-      "What MSMCP is, which analytical questions it answers locally, and where to start.",
+    description: "What MSMCP does, supported data and tools, and how to install it.",
   },
   {
     path: "/workflows/",
     label: "Workflows",
-    description:
-      "Two evidence-backed analytical workflows, from inspecting a run to interpreting a candidate list.",
+    description: "Two worked analytical workflows: investigating a feature and triaging a run.",
   },
   {
     path: "/tutorials/",
     label: "Tutorials",
-    description:
-      "Five concise, reproducible analytical tutorials using the published MSMCP 1.1.0 tools, with explicit limits and failure modes.",
+    description: "Five reproducible tutorials using the published MSMCP 1.1.0 tools.",
   },
   {
     path: "/get-started/",
     label: "Get started",
-    description: "Install the pinned release, connect an MCP host, and check the server is alive.",
+    description: "Install MSMCP, configure the data root and connect an MCP client.",
   },
   {
     path: "/tools/",
     label: "Tools",
-    description:
-      "Task-oriented guidance for each analytical question, then the complete reference for all registered tools.",
+    description: "Tasks and complete reference for all registered tools.",
   },
   {
     path: "/inputs/",
     label: "Inputs",
     title: "Inputs & libraries",
-    description:
-      "Which acquisition and library formats are read, which need conversion, and how missing metadata is handled.",
+    description: "Supported mass spectrometry data formats, library formats and metadata handling.",
   },
   {
     path: "/interpretation/",
     label: "Interpretation",
     description:
-      "How to read an MSMCP result: what is measured, assumed, computed, ranked, and what remains unestablished.",
+      "How to read mass error, isotope patterns, similarity scores and candidate rankings from MSMCP.",
   },
   {
     path: "/validation/",
     label: "Validation",
-    description:
-      "VALIDATED, PARTIAL and NOT VALIDATED status per capability, each linked to its pinned upstream evidence.",
+    description: "Validation status and source evidence for each capability.",
   },
   {
     path: "/security/",
     label: "Security",
-    description:
-      "Local-data boundaries, runtime limits, configuration defaults, and what MSMCP does not do.",
+    description: "Local data boundaries, runtime limits, configuration and errors.",
   },
 ];
 
@@ -353,7 +346,7 @@ export const ENV_VARS = [
  * `src/msmcp/tools/*.py` at the pinned tag.
  */
 export const TOOL_GROUPS = [
-  { id: "inspection", label: "Inspect an acquisition and manage references" },
+  { id: "inspection", label: "Inspect data and manage references" },
   { id: "chemistry", label: "Check exact mass, adducts and isotopes" },
   { id: "similarity", label: "Compare MS/MS spectra" },
   { id: "chromatograms", label: "Extract chromatograms" },

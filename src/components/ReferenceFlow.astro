@@ -7,15 +7,14 @@
 ---
 
 <div class="card p-5">
-  <p class="eyebrow mb-3">How the peaks stay out of the prompt</p>
+  <p class="eyebrow mb-3">How server-side references work</p>
 
   <ol class="space-y-3 text-note">
     <li class="flex items-start gap-3">
       <span class="font-mono text-ink-mute">1</span>
       <span class="text-ink-soft">
-        <span class="font-mono text-ink">an acquisition file</span> is parsed in the server process.
-        mzML, MGF and optional imzML are read locally; vendor formats are refused with conversion
-        guidance.
+        MSMCP reads the <span class="font-mono text-ink">data file</span> locally: mzML, MGF and
+        optional imzML. Vendor formats are rejected with conversion guidance.
       </span>
     </li>
 
@@ -34,7 +33,7 @@
           <div class="text-mono-accent">"ptr:spectrum:…"</div>
         </div>
         <p class="mt-2 text-note text-ink-mute">
-          An opaque, random, expiring handle — never an address, an id or a path.
+          An opaque, random, expiring reference to data held in server memory.
         </p>
       </div>
     </li>
@@ -42,7 +41,7 @@
     <li class="flex items-start gap-3">
       <span class="font-mono text-ink-mute">4</span>
       <span class="text-ink-soft">
-        Reuse it for summary, similarity or search, and release it when finished:{" "}
+        Pass it to other tools and release it when finished:{" "}
         <span class="font-mono text-note text-ink">
           summarise_reference · compute_cosine · search_library · release_reference
         </span>
@@ -51,6 +50,6 @@
   </ol>
 
   <p class="mt-4 border-t border-line-soft pt-3 text-note text-ink-mute">
-    Large peak arrays stay server-side; the host carries references, job IDs and compact reports.
+    Peak arrays stay on the server. MCP messages carry references, job IDs and compact results.
   </p>
 </div>

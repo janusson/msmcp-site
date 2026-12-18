@@ -13,34 +13,34 @@ import {
   VALIDATION_CAPABILITIES,
 } from "../data/msmcp.mjs";
 
-const title = "MSMCP — local mass-spectrometry tools for an MCP-capable assistant";
-const description = `MSMCP ${RELEASE.version} is an open-source MCP server that gives an AI assistant controlled, local access to deterministic mass-spectrometry calculations over your own mzML, MGF and imzML files.`;
+const title = "MSMCP — MCP server for mass spectrometry data";
+const description = `MSMCP ${RELEASE.version} is an open-source local MCP server for mass spectrometry data: mzML, MGF and imzML files, analytical calculations, spectral library search and JSON-RPC over stdio.`;
 
 const taskLinks = [
   {
-    label: "Inspect an acquisition",
+    label: "Inspect and select spectra",
     href: "/tools/#task-inspect",
-    note: "Summarise a run, list its MS2 scans, and pick one to load.",
+    note: "Summarise an mzML file, list spectra, and load one spectrum as a server-side reference.",
   },
   {
-    label: "Check chemical consistency",
+    label: "Check masses, adducts and isotopes",
     href: "/tools/#task-exact-mass",
-    note: "Precursor mass error, adduct shift, and isotope envelope.",
+    note: "Precursor mass error, canonical adduct shifts and isotope envelopes.",
   },
   {
-    label: "Compare and search MS/MS",
+    label: "Compare and search MS/MS spectra",
     href: "/tools/#task-similarity",
-    note: "Classical cosine with unmatched peaks, or a local library scan.",
+    note: "Classical cosine similarity or a scored search of a local spectral library.",
   },
   {
-    label: "Extract chromatograms and QC",
+    label: "Extract chromatograms and run QC",
     href: "/tools/#task-chromatograms",
-    note: "TIC, BPC and up to 20 XIC traces; descriptive, bounded acquisition-aware QC evidence.",
+    note: "TIC, BPC and XIC traces; descriptive QC and acquisition-context summaries.",
   },
   {
     label: "Assess calibration and comparability",
     href: "/tools/#task-comparability",
-    note: "Declared mass/RT residuals, optional fits and held-out validation; explicit insufficient-evidence statuses.",
+    note: "Compare declared mass and retention-time residuals and acquisition profiles.",
   },
 ];
 
@@ -61,18 +61,18 @@ const boundaries = [
     "/validation/#not-validated",
   ],
   [
-    "Hosted service",
+    "Local server",
     "MSMCP is a local child-process stdio server, not a hosted API.",
     "/security/#boundary",
   ],
   [
     "Vendor files",
-    "Vendor-native acquisitions must be converted before use.",
+    "Vendor-native files must be converted to mzML or MGF before use.",
     "/inputs/#acquisition",
   ],
   [
     "Network access",
-    "The core server makes no network calls and stores no credentials; optional model backends may download or load weights (openWorldHint=true), so pre-provision checkpoints for offline use.",
+    "The core server makes no network calls and stores no credentials. Optional model backends may download or load weights (openWorldHint=true); use local checkpoints for offline work.",
     "/security/#boundary",
   ],
 ];
@@ -82,12 +82,12 @@ const validationHighlights = VALIDATION_CAPABILITIES.filter((entry) =>
 );
 
 const outline = [
-  { id: "what", label: "What MSMCP is" },
-  { id: "tasks", label: "Analytical tasks" },
-  { id: "boundaries", label: "What it is not" },
+  { id: "what", label: "Overview" },
+  { id: "tasks", label: "What you can do" },
+  { id: "boundaries", label: "Limits" },
   { id: "validation", label: "Validation status" },
   { id: "ecosystem", label: "Related projects" },
-  { id: "next", label: "Where to go next" },
+  { id: "next", label: "Next steps" },
 ];
 ---
 
@@ -100,39 +100,33 @@ const outline = [
         </p>
 
         <h1 class="mt-4 text-balance text-display font-bold leading-[1.12] tracking-[-0.02em] text-head">
-          Ask your AI assistant about your mass spectrometry data.
+          Connect mass spectrometry data to MCP tools and workflows.
         </h1>
 
         <p class="mt-5 max-w-2xl text-lead leading-relaxed text-ink">
-          MSMCP gives an MCP-capable assistant controlled, local access to deterministic
-          mass-spectrometry calculations and data workflows. It helps inspect acquisitions, select
-          spectra, check chemical consistency, compare spectra, generate QC summaries, extract
-          chromatograms, search supported local spectral libraries, and retain provenance — without
-          placing large peak arrays in the model context.
+          MSMCP is a local Model Context Protocol (MCP) server for mass spectrometry data. It reads
+          mzML, MGF and imzML files and provides {TOOL_COUNT} tools for file inspection, chemistry
+          calculations, spectral comparison, QC, chromatograms and local library search.
         </p>
 
-        <p class="hero-thesis mt-5 max-w-2xl">The model reasons. The tools compute.</p>
-
-        <p class="mt-3 max-w-2xl leading-relaxed text-ink-soft">
-          MCP — the Model Context Protocol — is the open standard that lets an assistant call tools
-          and read files it has been given. The server runs on your machine as a child process of an
-          MCP host such as Claude Desktop or Zed, speaks JSON-RPC over stdio, and holds no data of
-          its own beyond bounded, expiring references.
+        <p class="mt-4 max-w-2xl leading-relaxed text-ink-soft">
+          It runs on your machine as a stdio child process of an MCP client. Peak arrays stay on the
+          server behind bounded references, so large datasets are not sent in MCP messages.
         </p>
 
         <div class="mt-7 flex flex-wrap items-center gap-3">
           <a class="btn btn-primary" href="/get-started/">
-            Get started <span aria-hidden="true">→</span>
+            Install MSMCP <span aria-hidden="true">→</span>
           </a>
-          <a class="btn btn-ghost" href="/workflows/">
-            See an analytical workflow <span aria-hidden="true">→</span>
+          <a class="btn btn-ghost" href="/tutorials/">
+            View tutorials <span aria-hidden="true">→</span>
           </a>
         </div>
 
         <ul class="mt-7 flex flex-wrap gap-2">
           <li class="chip">{TOOL_COUNT} tools</li>
           <li class="chip">mzML · MGF · imzML</li>
-          <li class="chip">stdio · local only</li>
+          <li class="chip">stdio · local</li>
           <li class="chip">no credentials</li>
           <li class="chip">MIT</li>
         </ul>
@@ -142,8 +136,8 @@ const outline = [
         <div class="card p-4">
           <p class="eyebrow">Pinned release</p>
           <p class="mt-2 text-small leading-relaxed text-ink-soft">
-            MSMCP {RELEASE.version}, Python {RELEASE.python} or later. The same pinned command is
-            used in the quickstart and in both client configurations.
+            MSMCP {RELEASE.version} requires Python {RELEASE.python} or later. The same pinned
+            command is used in the quickstart and client configurations.
           </p>
           <div class="terminal mt-3">
             <div class="terminal-bar">
@@ -168,11 +162,10 @@ const outline = [
   </section>
 
   <section id="tasks" class="shell scroll-mt-24 pb-14 md:pb-20">
-    <p class="eyebrow">01 · Analytical work</p>
-    <h2 class="mt-3 section-heading">Four kinds of question, answered by deterministic tools.</h2>
+    <p class="eyebrow">01 · What you can do</p>
+    <h2 class="mt-3 section-heading">Mass spectrometry tasks supported by MSMCP.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
-      Each task below has a task-oriented guide with the scientific question, the inputs it needs,
-      the parameters that change the answer, and the boundary of what the output supports.
+      Each task links to its tools, inputs, parameters and output limits on the tools page.
     </p>
 
     <ul class="mt-7 grid gap-4 sm:grid-cols-2">
@@ -192,18 +185,18 @@ const outline = [
   </section>
 
   <section id="boundaries" class="shell scroll-mt-24 pb-14 md:pb-20">
-    <p class="eyebrow">02 · Boundaries</p>
-    <h2 class="mt-3 section-heading">What MSMCP does not do.</h2>
+    <p class="eyebrow">02 · Limits</p>
+    <h2 class="mt-3 section-heading">Scope and limits.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
-      These limits are part of the product, not a disclaimer at the bottom. The{" "}
+      The{" "}
       <a class="prose-link" href="/security/">
         security and scope page
       </a>{" "}
-      states each one in full, and the{" "}
+      documents access and runtime limits; the{" "}
       <a class="prose-link" href="/validation/">
         validation page
       </a>{" "}
-      records the evidence behind it.
+      links the evidence for each capability.
     </p>
 
     <dl class="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -227,11 +220,11 @@ const outline = [
   </section>
 
   <section id="validation" class="shell scroll-mt-24 pb-14 md:pb-20">
-    <p class="eyebrow">03 · Scientific validation</p>
-    <h2 class="mt-3 section-heading">Validated, partial, and not validated are different words.</h2>
+    <p class="eyebrow">03 · Validation status</p>
+    <h2 class="mt-3 section-heading">Validation status by capability.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
-      MSMCP separates software tests from independent scientific evidence. Each capability carries
-      one of three statuses and a link to the evidence for the pinned release.
+      Statuses reflect independent evidence for MSMCP {RELEASE.version}. Each capability links to
+      its source evidence and stated limits.
     </p>
 
     <ul class="mt-7 grid gap-4 md:grid-cols-3">
@@ -248,9 +241,9 @@ const outline = [
 
     <p class="mt-5 text-small leading-relaxed text-ink-soft">
       <a class="prose-link" href="/validation/">
-        Full validation matrix
+        Full validation matrix and research results
       </a>{" "}
-      — every capability, its evidence class, and its stated limitation.
+      — evidence, limits and measured benchmarks for each capability.
     </p>
 
     <div class="mt-5">
@@ -260,10 +253,9 @@ const outline = [
 
   <section id="ecosystem" class="shell scroll-mt-24 pb-14 md:pb-20">
     <p class="eyebrow">04 · Related projects</p>
-    <h2 class="mt-3 section-heading">Related tools in the same research programme.</h2>
+    <h2 class="mt-3 section-heading">Related projects.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
-      These projects are separate from MSMCP. None is a runtime dependency of the core server, and
-      this site does not claim an integration that has not shipped.
+      Separate projects in the same ecosystem. None is a runtime dependency of core MSMCP.
     </p>
 
     <ul class="mt-7 grid gap-4 md:grid-cols-3">
@@ -288,8 +280,8 @@ const outline = [
   </section>
 
   <section id="next" class="shell scroll-mt-24 pb-16 md:pb-24">
-    <p class="eyebrow">05 · Where to go next</p>
-    <h2 class="mt-3 section-heading">The site follows the analytical order of operations.</h2>
+    <p class="eyebrow">05 · Next steps</p>
+    <h2 class="mt-3 section-heading">Documentation.</h2>
 
     <ul class="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {ROUTES.filter((route) => route.path !== "/").map((route) => (
