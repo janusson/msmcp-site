@@ -252,11 +252,15 @@ const cosine = VALUES.cosine;
       and require real model weights. When a model is unavailable the tool raises rather than
       returning a number that looks learned. Library search requires every score to be finite in [0,
       1]; a non-finite or out-of-range score fails the job, and a negative learned cosine is
-      currently outside the contract rather than remapped. Embedding similarity has no independent
-      reference validation in this release.
+      currently outside the contract rather than remapped. A bounded real-DreaMS benchmark found
+      16.19% negative query–reference pairs on its pinned slice, so a policy for signed learned
+      scores remains an owner decision; production policy is unchanged. Embedding similarity has no
+      independent reference validation in this release. Set <code>MSMCP_DREAMS_CKPT</code> or{" "}
+      <code>MSMCP_LSM_MS2_CKPT</code> to a pre-provisioned local checkpoint for offline inference.
     </p>
-    <div class="mt-5">
+    <div class="mt-5 grid gap-4 md:grid-cols-2">
       <Caution id="model-download" label="Optional models" />
+      <Caution id="errors" label="Tool errors" />
     </div>
   </section>
 

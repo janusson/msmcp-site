@@ -35,7 +35,12 @@ const taskLinks = [
   {
     label: "Extract chromatograms and QC",
     href: "/tools/#task-chromatograms",
-    note: "TIC, BPC and up to 20 XIC traces; run-level quality metrics.",
+    note: "TIC, BPC and up to 20 XIC traces; descriptive, bounded acquisition-aware QC evidence.",
+  },
+  {
+    label: "Assess calibration and comparability",
+    href: "/tools/#task-comparability",
+    note: "Declared mass/RT residuals, optional fits and held-out validation; explicit insufficient-evidence statuses.",
   },
 ];
 
@@ -67,7 +72,7 @@ const boundaries = [
   ],
   [
     "Network access",
-    "The core server makes no network calls and stores no credentials; optional DreaMS weights download once on first use.",
+    "The core server makes no network calls and stores no credentials; optional model backends may download or load weights (openWorldHint=true), so pre-provision checkpoints for offline use.",
     "/security/#boundary",
   ],
 ];

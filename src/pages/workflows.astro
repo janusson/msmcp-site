@@ -63,7 +63,7 @@ const unknownSteps = [
   },
   {
     title: "Search a local library",
-    body: "search_library reads the library from disk inside the same boundary, checks the query's MS level and precursor context, and dispatches the scan to an in-memory job executor. It returns a job ID immediately, which matters because MCP hosts time out tool calls long before a large library scan finishes.",
+    body: "search_library reads the library from disk inside the same boundary, checks the query's MS level and precursor context, and dispatches the scan to a job executor. By default jobs are in memory; setting MSMCP_JOB_DB to a local SQLite path persists completed, failed and cancelled records across restarts. It returns a job ID immediately, which matters because MCP hosts time out tool calls long before a large library scan finishes.",
     call: 'search_library(database_file="/data/libraries/library.msp", spectrum_reference="ptr:spectrum:…", scoring_method="classical", instrument_class="orbitrap")',
   },
   {
@@ -91,7 +91,7 @@ const runLevelSteps = [
   },
   {
     title: "Score the run's quality",
-    body: "generate_qc_summary reports spectrum and TIC counts, peak density, the observed intensity distribution (median and unscaled MAD over finite positive values), source precursor activation where stated, diagnostic m/z coincidences and isolation-window metadata. These are descriptive metrics, not a noise floor, calibrated SNR or purity estimate. It scans no more than MSMCP_MAX_SPECTRA and says explicitly when full-acquisition coverage is unconfirmed.",
+    body: "generate_qc_summary reports spectrum and TIC counts, peak density, the observed intensity distribution (median and unscaled MAD over finite positive values), representation-aware noise-floor applicability, centroid fragment-region observations, prior-MS1 isolation-window composition where association is unambiguous, source-declared isolation metadata and bounded diagnostic match detail. These are descriptive, bounded observations: no numeric noise floor, calibrated SNR or k·MAD cutoff is estimated, and isolation-window occupancy is not transmitted-ion purity. It scans no more than MSMCP_MAX_SPECTRA and says explicitly when full-acquisition coverage is unconfirmed.",
     call: 'generate_qc_summary(file_path="/data/run.mzML", instrument_class="orbitrap")',
   },
   {

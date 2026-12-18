@@ -18,11 +18,11 @@ const outline = [
 const limitations = [
   [
     "References and jobs are process state",
-    "Registered spectra expire after MSMCP_REFERENCE_TTL_SECONDS and search jobs do not survive a restart. A lost job is reported as failed; there is no durable executor in this release.",
+    "Registered spectra expire after MSMCP_REFERENCE_TTL_SECONDS. Search jobs are in memory by default; setting MSMCP_JOB_DB to a local SQLite path persists completed, failed and cancelled job records across restarts under one server process per DB path. Interrupted in-flight work is reported failed and never resumed.",
   ],
   [
     "MCP Tasks are not implemented",
-    "Job state is exposed through check_search_status. That is not a Tasks-protocol implementation, even when a job snapshot looks like one.",
+    "Job state is exposed through check_search_status and cancel_search, with optional SQLite persistence via MSMCP_JOB_DB. That is not a Tasks-protocol implementation, even when a job snapshot looks like one.",
   ],
   [
     "Readers are narrow by design",
@@ -34,7 +34,7 @@ const limitations = [
   ],
   [
     "Embedding models are optional and may download",
-    "The core server and classical scoring make no network calls. DreaMS runs real inference when installed separately from source and downloads its pre-trained checkpoint on first use; LSM-MS2 loads only a checkpoint path you supply. Neither is required for the offline core, and no automatic network call belongs in the core analytical path.",
+    "The core server and classical scoring make no network calls. DreaMS runs real inference when installed separately from source and downloads weights on first use unless MSMCP_DREAMS_CKPT points at a pre-provisioned local checkpoint; LSM-MS2 loads only a checkpoint path you supply (MSMCP_LSM_MS2_CKPT). compute_cosine and search_library declare openWorldHint=true for this optional path. Neither backend is required for the offline core.",
   ],
   [
     "Large imaging acquisitions are bounded elsewhere",
@@ -60,6 +60,7 @@ const limitations = [
     <div class="mt-6 grid gap-4 md:grid-cols-2">
       <Caution id="local" label="Deployment boundary" />
       <Caution id="model-download" label="Optional models" />
+      <Caution id="errors" label="Tool errors" />
       <div class="callout">
         <span class="callout-label">Trust boundary</span>
         <p class="text-small leading-relaxed text-ink">
@@ -82,9 +83,9 @@ const limitations = [
       <p>
         The optional embedding backends are the documented exception and are never invoked by
         classical scoring or the core analytical tools. DreaMS must be installed separately from
-        source and downloads its pre-trained checkpoint on first use; LSM-MS2 loads only the
-        checkpoint path you supply. An air-gapped deployment should omit the ML extras or avoid
-        embedding scoring.
+        source and downloads weights on first use unless MSMCP_DREAMS_CKPT names a pre-provisioned
+        local checkpoint; LSM-MS2 loads only the checkpoint path you supply. An air-gapped
+        deployment should pre-provision checkpoints or avoid embedding scoring.
       </p>
       <p>
         The honest caveat is the host. Whatever your MCP client sends to its model provider —
@@ -93,9 +94,22 @@ const limitations = [
         conversations whose transcript leaves your organisation.
       </p>
       <p>
-        Access failures are reported distinctly rather than as one generic error: an escaping or
-        unreadable path, a malformed file, an unsupported format and a missing optional decoder are
-        separate conditions.
+        Failed tool calls return a structured error contract: <code>isError: true</code> with{" "}
+        <code>structuredContent.error</code> carrying a stable <code>code</code>,{" "}
+        <code>category</code>, sanitized <code>field_paths</code>, input-free message and recovery
+        guidance. Path-boundary violations are classified before format detection, unknown arguments
+        are rejected, and raw input values, filesystem paths and tracebacks never enter the
+        response. Scientific negatives and insufficient-evidence statuses remain normal successful
+        results. Upstream detail:{" "}
+        <a
+          class="prose-link"
+          href={UPSTREAM_DOCS.protocolErrorContract}
+          target="_blank"
+          rel="noopener"
+        >
+          protocol error contract
+        </a>
+        .
       </p>
     </div>
 

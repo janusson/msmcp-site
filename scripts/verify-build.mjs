@@ -42,8 +42,13 @@ export const MAX_PAGE_BYTES = 120 * 1024;
 export const TRUSTED_EXTERNAL_PATHS = new Map([
   ["github.com", "/janusson"],
   ["pypi.org", "/project/msmcp"],
-  ["ericjanusson.ca", "/projects/"],
+  ["ericjanusson.ca", "/projects"],
   ["docs.astral.sh", "/"],
+  ["opencode.ai", "/docs"],
+  ["developers.openai.com", "/codex"],
+  ["code.visualstudio.com", "/docs"],
+  ["code.claude.com", "/docs"],
+  ["modelcontextprotocol.io", "/"],
   ["fonts.googleapis.com", "/"],
   ["fonts.gstatic.com", "/"],
 ]);
@@ -491,6 +496,7 @@ export function analyzeDist(distDir = "dist") {
   const getStartedHtml = page("/get-started/");
   const workflowsHtml = page("/workflows/");
   const interpretationHtml = page("/interpretation/");
+  const tutorialsHtml = page("/tutorials/");
   const allHtml = [...pages.values()].join("\n");
 
   // ---- every route is reachable and has a unique title --------------------
@@ -744,10 +750,51 @@ export function analyzeDist(distDir = "dist") {
   expectOn(workflowsHtml, VALUES.caffeine.report.formula, "caffeine formula");
   expectOn(workflowsHtml, VALUES.caffeine.querySha256, "query digest");
   expectOn(workflowsHtml, VALUES.caffeine.librarySha256, "library digest");
+  for (const peak of VALUES.caffeineIsotope.peaks) {
+    expectOn(tutorialsHtml, peak.mz, "tutorial caffeine isotope m/z");
+    expectOn(tutorialsHtml, peak.abundance, "tutorial caffeine isotope abundance");
+  }
+  expectOn(tutorialsHtml, VALUES.massFeature.monoisotopic, "tutorial mass-feature mass");
+  expectOn(tutorialsHtml, VALUES.massFeature.protonatedMz, "tutorial protonated m/z");
+  expectOn(tutorialsHtml, VALUES.massFeature.passError, "tutorial passing error");
+  expectOn(tutorialsHtml, VALUES.massFeature.rejectError, "tutorial rejected error");
+  expectOn(tutorialsHtml, VALUES.sodiumAdduct.shift, "tutorial sodium shift");
+  expectOn(tutorialsHtml, VALUES.doublyChargedAdduct.shift, "tutorial doubly charged shift");
+  expectOn(tutorialsHtml, VALUES.ambiguous.eligibility, "tutorial ambiguous eligibility");
+  for (const hit of VALUES.ambiguous.hits) {
+    expectOn(tutorialsHtml, hit.compound, "tutorial ambiguous compound");
+    expectOn(tutorialsHtml, hit.score, "tutorial ambiguous score");
+  }
+  expectOn(tutorialsHtml, VALUES.ambiguous.librarySha256, "tutorial ambiguous digest");
+  expectOn(tutorialsHtml, VALUES.comparability.status, "tutorial comparability status");
+  expectOn(
+    tutorialsHtml,
+    VALUES.comparability.massInterval,
+    "tutorial comparability mass interval",
+  );
+  expectOn(tutorialsHtml, VALUES.comparability.rtInterval, "tutorial comparability RT interval");
+  expectOn(tutorialsHtml, VALUES.comparability.contextStatus, "tutorial context status");
   check(
     "captured tool output and fixture digests are still published unchanged",
     scienceProblems.length === 0,
     scienceProblems.join("; "),
+  );
+
+  // ---- tutorials cover the five promised analytical workflows --------------
+  const tutorialSections = [
+    "mass-feature",
+    "isotope-adduct",
+    "spectra",
+    "ambiguous",
+    "evidence-record",
+  ];
+  const missingTutorials = tutorialSections.filter(
+    (id) => !parseStartTags(tutorialsHtml).some((tag) => tag.attrs.get("id") === id),
+  );
+  check(
+    "tutorials page covers all five analytical workflows",
+    missingTutorials.length === 0,
+    missingTutorials.join(", "),
   );
 
   // ---- release metadata ----------------------------------------------------
@@ -759,6 +806,9 @@ export function analyzeDist(distDir = "dist") {
     for (const m of html.matchAll(/MSMCP (\d+\.\d+\.\d+)/g)) {
       if (m[1] !== RELEASE.version) releaseProblems.push(`${routePath}: MSMCP ${m[1]}`);
     }
+    for (const m of html.matchAll(/(?:release|tag|PyPI as) (\d+\.\d+\.\d+)/gi)) {
+      if (m[1] !== RELEASE.version) releaseProblems.push(`${routePath}: ${m[0]}`);
+    }
   }
   check(
     `every release string names ${RELEASE.version}`,
@@ -767,7 +817,7 @@ export function analyzeDist(distDir = "dist") {
   );
 
   // A formatter that drops the space in front of `{expression}` welds words —
-  // "MSMCP 1.0.4" becomes "MSMCP1.0.4". It still renders, so nothing above
+  // "MSMCP 1.1.0" becomes "MSMCP1.1.0". It still renders, so nothing above
   // notices, and it is only visible in a browser. Catch it on the HTML.
   const escapedVersion = RELEASE.version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const weldedRelease = new RegExp(`[A-Za-z0-9]${escapedVersion}(?!\\d)`);
@@ -810,6 +860,34 @@ export function analyzeDist(distDir = "dist") {
     mcpServer?.command === "uvx" &&
       mcpServer?.args?.join(" ") === SERVER_ARGS.join(" ") &&
       mcpServer?.env?.MSMCP_ALLOWED_ROOT === EXAMPLE_ROOT,
+  );
+
+  const vscodeServer = parseJsonCodeBlock(getStartedHtml, "&quot;type&quot;: &quot;stdio&quot;")
+    ?.mcpServers?.msmcp;
+  check(
+    "VS Code portable mcpServers configuration is valid JSON and stdio-typed",
+    vscodeServer?.type === "stdio" &&
+      vscodeServer?.command === "uvx" &&
+      vscodeServer?.args?.join(" ") === SERVER_ARGS.join(" ") &&
+      vscodeServer?.env?.MSMCP_ALLOWED_ROOT === EXAMPLE_ROOT,
+  );
+
+  const opencodeServer = parseJsonCodeBlock(getStartedHtml, "&quot;type&quot;: &quot;local&quot;")
+    ?.mcp?.servers?.msmcp;
+  check(
+    "OpenCode V2 configuration is valid JSON and uses the pinned package command",
+    opencodeServer?.type === "local" &&
+      opencodeServer?.command?.join(" ") === ["uvx", ...SERVER_ARGS].join(" ") &&
+      opencodeServer?.environment?.MSMCP_ALLOWED_ROOT === EXAMPLE_ROOT &&
+      opencodeServer?.protocol === "legacy",
+  );
+  check(
+    "Codex configuration carries the pinned command and allowed root",
+    getStartedHtml.includes("[mcp_servers.msmcp]") &&
+      getStartedHtml.includes(
+        `args = ${JSON.stringify(SERVER_ARGS).replaceAll("&", "&amp;").replaceAll('"', "&quot;")}`,
+      ) &&
+      getStartedHtml.includes(`MSMCP_ALLOWED_ROOT = &quot;${EXAMPLE_ROOT}&quot;`),
   );
 
   // ---- claims that must never return ---------------------------------------
@@ -864,6 +942,24 @@ export function analyzeDist(distDir = "dist") {
     /User-agent:\s*\*/i.test(robots) &&
       /Allow:\s*\//i.test(robots) &&
       robots.includes(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`),
+  );
+
+  // ---- llms.txt discovery aid ----------------------------------------------
+  const llmsPath = path.join(distDir, "llms.txt");
+  const llms = existsSync(llmsPath) ? readFileSync(llmsPath, "utf8") : "";
+  check(
+    "llms.txt exists with pinned release, tool inventory and route index",
+    llms.includes(`MSMCP ${RELEASE.version}`) &&
+      llms.includes(`${TOOL_COUNT}`) &&
+      ROUTES.every((route) => llms.includes(`${CANONICAL_ORIGIN}${route.path}`)),
+  );
+  check(
+    "every page declares the author and links llms.txt",
+    [...pages.values()].every(
+      (html) =>
+        /<meta\s+name="author"\s+content="Eric Janusson"/i.test(html) &&
+        /<link\s+rel="alternate"[^>]*href="\/llms\.txt"/i.test(html),
+    ),
   );
 
   const sitemapPath = path.join(distDir, "sitemap.xml");

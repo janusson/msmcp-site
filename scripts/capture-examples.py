@@ -30,7 +30,14 @@ from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-VERSION = "1.0.4"
+
+def release_version() -> str:
+    """Read the single authoritative release version from the site data module."""
+    source = Path(__file__).resolve().parents[1] / "src" / "data" / "msmcp.mjs"
+    match = re.search(r'version:\s*"([^"]+)"', source.read_text(encoding="utf-8"))
+    if match is None:
+        sys.exit(f"cannot read RELEASE.version from {source}")
+    return match.group(1)
 
 
 async def capture(examples_dir: Path) -> None:
@@ -47,7 +54,7 @@ async def capture(examples_dir: Path) -> None:
 
         params = StdioServerParameters(
             command="uvx",
-            args=["--python", "3.13", "--from", f"msmcp=={VERSION}", "msmcp"],
+            args=["--python", "3.13", "--from", f"msmcp=={release_version()}", "msmcp"],
             env={**os.environ, "MSMCP_ALLOWED_ROOT": str(root)},
         )
         async with stdio_client(params) as (read, write):

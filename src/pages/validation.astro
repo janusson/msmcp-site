@@ -19,6 +19,7 @@ const outline = [
   { id: "validated", label: "What is validated" },
   { id: "partial", label: "What is partial" },
   { id: "not-validated", label: "What is not validated" },
+  { id: "records", label: "1.1.0 research records" },
   { id: "tests", label: "Tests are not validation" },
 ];
 
@@ -261,8 +262,87 @@ const byStatus = (status: string) =>
     </div>
   </section>
 
+  <section id="records" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">05 · 1.1.0 research records</p>
+    <h2 class="mt-3 section-heading">
+      New investigations in 1.1.0 did not promote a claim to validated.
+    </h2>
+    <p class="mt-4 max-w-3xl text-small leading-relaxed text-ink-soft">
+      MSMCP {RELEASE.version} adds bounded acquisition-aware QC evidence and the read-only
+      comparability tool, and integrates three research records without changing production scoring
+      or statistical policy. These are evidence and acceptance assessments, not new validation
+      statuses or identification confidence.
+    </p>
+    <dl class="mt-6 grid gap-4 md:grid-cols-3">
+      <div class="card min-w-0 p-4">
+        <dt class="text-small font-semibold text-head">Greedy matching discrepancy (#59)</dt>
+        <dd class="mt-1 text-note leading-relaxed text-ink-soft">
+          Measures how competing greedy matching rules affect scores and rankings on a pinned
+          MassBank slice; the production scorer and uncalibrated ranking policy are unchanged.
+        </dd>
+        <dd class="mt-2 text-note">
+          <a
+            class="prose-link"
+            href={UPSTREAM_DOCS.matchingValidation}
+            target="_blank"
+            rel="noopener"
+          >
+            VALIDATION_MATCHING_59.md ↗
+          </a>
+        </dd>
+      </div>
+      <div class="card min-w-0 p-4">
+        <dt class="text-small font-semibold text-head">Signed embedding scores (#103)</dt>
+        <dd class="mt-1 text-note leading-relaxed text-ink-soft">
+          Records a real-DreaMS benchmark where negative query–reference cosines occur; library
+          search still requires finite scores in [0, 1] and fails closed. A signed-score policy is
+          an owner decision, not a production change.
+        </dd>
+        <dd class="mt-2 text-note">
+          <a
+            class="prose-link"
+            href={UPSTREAM_DOCS.signedEmbeddingValidation}
+            target="_blank"
+            rel="noopener"
+          >
+            VALIDATION_SIGNED_EMBEDDING_103.md ↗
+          </a>
+        </dd>
+      </div>
+      <div class="card min-w-0 p-4">
+        <dt class="text-small font-semibold text-head">Held-out null-model check (#12/#51)</dt>
+        <dd class="mt-1 text-note leading-relaxed text-ink-soft">
+          Held-out evaluation reports poor calibration and exchangeability in the tail; no
+          calibrated p-value, q-value or FDR claim is restored. Significance remains not validated
+          and unused in production.
+        </dd>
+        <dd class="mt-2 text-note">
+          <a
+            class="prose-link"
+            href={UPSTREAM_DOCS.nullModelValidation}
+            target="_blank"
+            rel="noopener"
+          >
+            VALIDATION_NULL_MODEL_12_51.md ↗
+          </a>
+        </dd>
+      </div>
+    </dl>
+    <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
+      QC evidence interpretation is documented separately:{" "}
+      <a class="prose-link" href={UPSTREAM_DOCS.evidence} target="_blank" rel="noopener">
+        evidence-and-interpretation.md
+      </a>{" "}
+      ·{" "}
+      <a class="prose-link" href={UPSTREAM_DOCS.acquisitionContext} target="_blank" rel="noopener">
+        acquisition-context.md
+      </a>
+      . No numeric noise floor, SNR, isolation purity or composite confidence score is claimed.
+    </p>
+  </section>
+
   <section id="tests" class="shell scroll-mt-24 pb-16 md:pb-24">
-    <p class="eyebrow">05 · What a passing test proves</p>
+    <p class="eyebrow">06 · What a passing test proves</p>
     <h2 class="mt-3 section-heading">
       A green build is a software claim. It is not a scientific one.
     </h2>

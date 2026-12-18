@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -125,15 +126,15 @@ describe("data module invariants", () => {
   });
 
   it("pins a version and a Python floor consistently across every command", () => {
-    assert.equal(RELEASE.version, "1.0.4");
+    assert.equal(RELEASE.version, "1.1.0");
     assert.equal(RELEASE.python, "3.13");
-    assert.equal(RELEASE.commit, "106e5ca19fdd5b8113d0cf520ba449e78888e803");
+    assert.equal(RELEASE.commit, "4f5a89eb5cbcf9400c8c194c76158c62c77f40fa");
     assert.ok(SERVER_COMMAND.endsWith("msmcp"));
     assert.equal(
       SERVER_COMMAND,
       `uvx --python ${RELEASE.python} --from msmcp==${RELEASE.version} msmcp`,
     );
-    assert.deepEqual(SERVER_ARGS, ["--python", "3.13", "--from", "msmcp==1.0.4", "msmcp"]);
+    assert.deepEqual(SERVER_ARGS, ["--python", "3.13", "--from", "msmcp==1.1.0", "msmcp"]);
   });
 
   it("links the related projects at public URLs without claiming an integration", () => {
@@ -142,6 +143,73 @@ describe("data module invariants", () => {
     assert.equal(projects.massflow.href, "https://github.com/janusson/MassFlow");
     assert.equal(projects.chromamcp.href, "https://github.com/janusson/ChromaMCP");
     assert.equal(projects.masspilot.href, "https://ericjanusson.ca/projects/#masspilot");
+  });
+
+  it("keeps the executable scientific example specification in sync with the data module", () => {
+    const spec = JSON.parse(
+      readFileSync(path.join(REPO_ROOT, "tests/fixtures/scientific-examples.json"), "utf8"),
+    );
+    assert.equal(spec.package.version, RELEASE.version);
+    assert.ok(spec.examples.length >= 6, "expected six quantitative examples");
+    for (const example of spec.examples) {
+      assert.equal(example.version, RELEASE.version, example.id);
+      for (const key of [
+        "question",
+        "inputs",
+        "units",
+        "tolerance",
+        "expected",
+        "assumptions",
+        "limitations",
+      ]) {
+        assert.ok(example[key], `${example.id} is missing ${key}`);
+      }
+    }
+    for (const fixture of spec.fixtures) {
+      const file = path.join(REPO_ROOT, fixture.path);
+      const digest = createHash("sha256").update(readFileSync(file)).digest("hex");
+      assert.equal(digest, fixture.sha256, `${fixture.path} digest drifted`);
+      assert.equal(fixture.synthetic, true, `${fixture.id} must be labelled synthetic`);
+      assert.ok(fixture.provenance, `${fixture.id} needs provenance`);
+    }
+    const byId = Object.fromEntries(spec.examples.map((example) => [example.id, example]));
+    assert.equal(
+      byId["accurate-mass-feature"].expected.monoisotopic,
+      VALUES.massFeature.monoisotopic,
+    );
+    assert.equal(
+      byId["accurate-mass-feature"].expected.adduct_shift,
+      VALUES.massFeature.adductShift,
+    );
+    assert.equal(
+      byId["isotope-adduct-evidence"].expected.glucose_monoisotopic,
+      VALUES.isotope.monoisotopic,
+    );
+    assert.equal(byId["ms2-cosine-comparison"].expected.score, VALUES.cosine.score);
+    assert.equal(
+      byId["reference-library-match"].expected.eligibility,
+      `${VALUES.caffeine.report.eligibility}.`,
+    );
+    assert.equal(
+      byId["ambiguous-library-search"].expected.eligibility,
+      VALUES.ambiguous.eligibility,
+    );
+    assert.equal(
+      byId["comparability-evidence-record"].expected.overall_status,
+      VALUES.comparability.status,
+    );
+  });
+
+  it("derives script versions and checks from the single release input", () => {
+    const capture = readFileSync(path.join(REPO_ROOT, "scripts/capture-examples.py"), "utf8");
+    const verify = readFileSync(path.join(REPO_ROOT, "scripts/verify-examples.py"), "utf8");
+    const upstream = readFileSync(path.join(REPO_ROOT, "scripts/check-upstream.mjs"), "utf8");
+    assert.doesNotMatch(capture, new RegExp(RELEASE.version.replaceAll(".", "\\.")));
+    assert.doesNotMatch(verify, new RegExp(RELEASE.version.replaceAll(".", "\\.")));
+    assert.match(verify, /src.*data.*msmcp\.mjs|DATA_PATH/s);
+    assert.match(upstream, /pypi\.info\?\.version === RELEASE\.version/);
+    assert.match(upstream, /releases\/tags\/\$\{RELEASE\.version\}/);
+    assert.match(upstream, /git\/ref\/tags\/\$\{RELEASE\.version\}/);
   });
 
   it("keeps captured scientific values in the shape the pages render", () => {
@@ -166,6 +234,15 @@ describe("data module invariants", () => {
       ACQUISITION_FORMATS.find((f) => f.id === "vendor").support.includes("Refused"),
       true,
     );
+    assert.equal(TOOLS.length, 16);
+    assert.ok(TOOLS.some((tool) => tool.name === "assess_acquisition_comparability"));
+    assert.equal(ENV_VARS.length, 13);
+    for (const name of ["MSMCP_MAX_IMZML_PIXELS", "MSMCP_DREAMS_CKPT", "MSMCP_JOB_DB"]) {
+      assert.ok(
+        ENV_VARS.some((entry) => entry.name === name),
+        `${name} documented`,
+      );
+    }
   });
 });
 
@@ -332,8 +409,17 @@ describe("external link policy", () => {
       "https://github.com/janusson/MSMCP/issues",
       "https://github.com/janusson/MassFlow",
       "https://github.com/janusson/ChromaMCP",
-      "https://pypi.org/project/msmcp/1.0.4/",
+      "https://pypi.org/project/msmcp/1.1.0/",
       "https://ericjanusson.ca/projects/#masspilot",
+      "https://opencode.ai/docs/mcp-servers/",
+      "https://developers.openai.com/codex/mcp/",
+      "https://code.visualstudio.com/docs/agents/reference/mcp-configuration",
+      "https://code.claude.com/docs/en/mcp",
+      "https://modelcontextprotocol.io/quickstart/user",
+      "https://opencode.ai/docs/mcp-servers/",
+      "https://developers.openai.com/codex/mcp/",
+      "https://code.visualstudio.com/docs/agents/reference/mcp-configuration",
+      "https://code.claude.com/docs/en/mcp",
       "https://docs.astral.sh/uv/",
       "https://fonts.googleapis.com/css2?family=Inter",
     ]) {
@@ -365,14 +451,14 @@ describe("external link policy", () => {
 describe("check-links documentation anchors", () => {
   it("maps a GitHub blob URL to raw Markdown, and nothing else", () => {
     assert.equal(
-      rawMarkdownUrl("https://github.com/janusson/MSMCP/blob/1.0.4/docs/chromatograms.md#schema"),
-      "https://raw.githubusercontent.com/janusson/MSMCP/1.0.4/docs/chromatograms.md",
+      rawMarkdownUrl("https://github.com/janusson/MSMCP/blob/1.1.0/docs/chromatograms.md#schema"),
+      "https://raw.githubusercontent.com/janusson/MSMCP/1.1.0/docs/chromatograms.md",
     );
     assert.equal(
-      rawMarkdownUrl("https://github.com/janusson/MSMCP/tree/1.0.4/examples"),
+      rawMarkdownUrl("https://github.com/janusson/MSMCP/tree/1.1.0/examples"),
       undefined,
     );
-    assert.equal(rawMarkdownUrl("https://github.com/janusson/MSMCP/blob/1.0.4/LICENSE"), undefined);
+    assert.equal(rawMarkdownUrl("https://github.com/janusson/MSMCP/blob/1.1.0/LICENSE"), undefined);
     assert.equal(rawMarkdownUrl("https://evil.example/blob/main/x.md"), undefined);
     assert.equal(rawMarkdownUrl("not a url"), undefined);
   });
@@ -397,10 +483,10 @@ describe("check-links documentation anchors", () => {
   it("collects only Markdown links that carry a fragment, whatever the quoting", () => {
     const html = buildValidHtmlFixture().replace(
       "</body>",
-      "<a href='https://github.com/janusson/MSMCP/blob/1.0.4/README.md#security-notes'>x</a></body>",
+      "<a href='https://github.com/janusson/MSMCP/blob/1.1.0/README.md#security-notes'>x</a></body>",
     );
     assert.deepEqual(extractFragmentLinks(html), [
-      "https://github.com/janusson/MSMCP/blob/1.0.4/README.md#security-notes",
+      "https://github.com/janusson/MSMCP/blob/1.1.0/README.md#security-notes",
     ]);
   });
 
@@ -558,6 +644,12 @@ describe("repository configuration", () => {
     const workflow = readFileSync(path.join(REPO_ROOT, ".github/workflows/pages.yml"), "utf8");
     assert.match(nodeVersion, /^\d+$/);
     assert.match(workflow, /node-version-file:\s*\.node-version/);
+  });
+
+  it("generates llms.txt from the single-source data module", () => {
+    const source = readFileSync(path.join(REPO_ROOT, "src/pages/llms.txt.ts"), "utf8");
+    assert.match(source, /from "..\/data\/msmcp\.mjs"/);
+    assert.doesNotMatch(source, /1\.1\.0/);
   });
 
   it("does not ship a hand-maintained sitemap alongside the generated one", () => {

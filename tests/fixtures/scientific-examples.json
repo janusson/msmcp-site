@@ -1,0 +1,204 @@
+{
+  "package": {
+    "name": "msmcp",
+    "version": "1.1.0",
+    "python_floor": "3.13",
+    "publication": "PyPI wheel + GitHub Release/tag 1.1.0 (commit 4f5a89eb5cbcf9400c8c194c76158c62c77f40fa)"
+  },
+  "fixtures": [
+    {
+      "id": "caffeine_query",
+      "path": "tests/fixtures/caffeine_spectrum.mgf",
+      "sha256": "b185682ea472c486f56119f8ddf130f7b40a9ddd80fa632895143dca7fc6a3f6",
+      "provenance": "Synthetic fixture shipped with upstream MSMCP 1.1.0 at examples/caffeine_spectrum.mgf; copied byte-for-byte into this repository.",
+      "synthetic": true,
+      "limitations": "Fabricated demonstration spectrum, not a measured acquisition or a compound identification."
+    },
+    {
+      "id": "caffeine_library",
+      "path": "tests/fixtures/caffeine_library.msp",
+      "sha256": "b2cbfb00dec55518c82cdbdc813f3fe0b8d6d1dee86e6551b08b3763a2d9a436",
+      "provenance": "Synthetic fixture shipped with upstream MSMCP 1.1.0 at examples/caffeine_library.msp; copied byte-for-byte into this repository.",
+      "synthetic": true,
+      "limitations": "Fabricated five-record demonstration library; its caffeine record duplicates the query by construction, so a 1.0000 score exercises mechanics only."
+    },
+    {
+      "id": "ambiguous_library",
+      "path": "tests/fixtures/ambiguous_library.msp",
+      "sha256": "0839888fe2219573baad4842dfb8dcf83e50ed2a86f97219e95729545ae477cc",
+      "provenance": "Synthetic fixture written for this website's tutorial, using fabricated peak lists and the query precursor m/z 195.0877.",
+      "synthetic": true,
+      "limitations": "Fabricated records; it demonstrates an ambiguous ranked list and does not assert real-world identification performance."
+    }
+  ],
+  "examples": [
+    {
+      "id": "accurate-mass-feature",
+      "title": "Investigate an accurate-mass feature",
+      "question": "Is an observed precursor m/z physically consistent with caffeine plus a proton?",
+      "inputs": "Neutral formula C8H10N4O2; observed precursor m/z 195.087700 and 195.090000; orbitrap class (declared ±5.0 ppm).",
+      "units": "Neutral and precursor masses in Da / m/z; mass error and tolerance in ppm.",
+      "version": "1.1.0",
+      "tolerance": "Displayed masses to 4 decimal places, adduct shift to 6 decimal places, mass error to 2 decimal places; tool output is deterministic for the pinned package.",
+      "expected": {
+        "monoisotopic": "194.0804",
+        "adduct_shift": "+1.007276",
+        "protonated_mz": "195.087676",
+        "pass_verdict": "VALIDATION PASSED",
+        "pass_error_ppm": "0.12",
+        "reject_verdict": "VALIDATION REJECTED",
+        "reject_error_ppm": "11.91"
+      },
+      "assumptions": [
+        "Theoretical neutral mass and adduct shift are rounded independently to 194.0804 Da and +1.007276 Da before summing to 195.087676 m/z.",
+        "Orbitrap ±5.0 ppm is a documented scenario class, not a calibration measured from an instrument.",
+        "Electron binding and ionisation energies are neglected by the adduct convention."
+      ],
+      "limitations": [
+        "A passing precursor gate is consistency under the declared assumption, not confirmation of the formula, adduct or structure.",
+        "A rejection is evidence against the hypothesis under that assumption, not proof that the feature is nothing."
+      ]
+    },
+    {
+      "id": "isotope-adduct-evidence",
+      "title": "Evaluate isotope and adduct evidence",
+      "question": "What isotope envelope and adduct shifts should a proposed formula produce?",
+      "inputs": "Glucose C6H12O6; caffeine C8H10N4O2; adducts [M+H]+, [M+Na]+ and [M+2H]2+.",
+      "units": "Masses in Da; offsets in Da; charge state in elementary charges.",
+      "version": "1.1.0",
+      "tolerance": "Exact displayed strings from the pinned tool output (4/6 decimal places as printed).",
+      "expected": {
+        "glucose_monoisotopic": "180.0634",
+        "glucose_peaks": [
+          ["M", "180.0634", "1.0000"],
+          ["M+1", "181.0668", "0.0686"],
+          ["M+2", "182.0680", "0.0143"]
+        ],
+        "caffeine_peaks": [
+          ["M", "194.0804", "1.0000"],
+          ["M+1", "195.0829", "0.1032"],
+          ["M+2", "196.0850", "0.0089"],
+          ["M+3", "197.0872", "0.0006"]
+        ],
+        "proton_shift": "+1.007276",
+        "sodium_shift": "+22.989221",
+        "doubly_charged_shift": "+2.014553"
+      },
+      "assumptions": [
+        "M is the lightest stable isotope of each element; for Fe and Se this is not the most abundant isotope, and the report states that caveat.",
+        "Abundances are normalised to M = 1.0000 and fine structure is collapsed to nominal centroids.",
+        "For |z| > 1 the offset expression divides the neutral composition shift by |z|."
+      ],
+      "limitations": [
+        "An isotope envelope or adduct arithmetic supports consistency of a hypothesis; it does not establish structure or identity.",
+        "No observed isotope envelope is compared here; the example is a theoretical calculation only."
+      ]
+    },
+    {
+      "id": "ms2-cosine-comparison",
+      "title": "Compare experimental and reference MS/MS spectra",
+      "question": "How similar are two peak lists, and which reference peak is unexplained?",
+      "inputs": "Synthetic query peaks [[110.0713,40],[120.0808,100],[136.0757,60]] and reference peaks equal to the query plus [[500.1,55]]; generic instrument class (±0.020 Da).",
+      "units": "m/z in Da; intensity in arbitrary units; tolerance in Da.",
+      "version": "1.1.0",
+      "tolerance": "Score reported to 4 decimal places; deterministic classical greedy matching.",
+      "expected": {
+        "score": "0.9132",
+        "matched": "3 / 3 query peaks (100.0%)",
+        "reference_utilised": "3 / 4 (75.0%)",
+        "window": "±0.020 Da"
+      },
+      "assumptions": [
+        "Classical cosine matches each query peak to the closest unused reference peak within the window, greedily in query order.",
+        "The score normalises over all peaks in each spectrum; intensity scale is arbitrary within a spectrum."
+      ],
+      "limitations": [
+        "The score is a similarity ranking value, not an identification probability or calibrated error rate.",
+        "Synthetic peaks test software mechanics only; cosine similarity alone does not establish identity."
+      ]
+    },
+    {
+      "id": "reference-library-match",
+      "title": "Investigate a reference-library match",
+      "question": "What does the synthetic caffeine search demonstrate, and what does it not establish?",
+      "inputs": "tests/fixtures/caffeine_spectrum.mgf and tests/fixtures/caffeine_library.msp; orbitrap class (±0.01 Da MS2 window, ±5.0 ppm precursor gate).",
+      "units": "m/z in Da; RT in minutes; tolerance in ppm/Da; score dimensionless [0,1].",
+      "version": "1.1.0",
+      "tolerance": "Fixture SHA-256 exact; reported score/eligibility strings exact for the pinned package.",
+      "expected": {
+        "list_row": ["0", "MS2", "2.20", "195.0877", "4"],
+        "n_peaks": 4,
+        "precursor_mz": 195.0877,
+        "n_spectra": 5,
+        "eligibility": "1 matched, 0 unknown, 4 excluded before ranking (reasons: precursor outside declared tolerance (4)).",
+        "top_hit": ["1", "Caffeine", "1.0000", "195.0877", "C8H10N4O2", "positive", "matched"]
+      },
+      "assumptions": [
+        "The library is read from disk inside MSMCP_ALLOWED_ROOT; the synthetic Caffeine record intentionally duplicates the query peaks.",
+        "The query states MS2 and precursor m/z 195.0877 but omits polarity, charge and adduct; the report's Context: matched does not prove complete polarity/charge/adduct verification."
+      ],
+      "limitations": [
+        "The 1.0000 score verifies search mechanics on a fabricated fixture, not identification accuracy or analytical performance.",
+        "No p-values, q-values or FDR are reported; significance is explicitly uncalibrated."
+      ]
+    },
+    {
+      "id": "ambiguous-library-search",
+      "title": "Investigate ambiguous library matches",
+      "question": "When several candidates pass the precursor gate, what does the ranked list support?",
+      "inputs": "tests/fixtures/caffeine_spectrum.mgf queried against synthetic tests/fixtures/ambiguous_library.msp; orbitrap class.",
+      "units": "m/z in Da; score dimensionless [0,1].",
+      "version": "1.1.0",
+      "tolerance": "Scores to 4 decimal places; exact eligibility/ranked rows for the pinned package.",
+      "expected": {
+        "eligibility": "3 matched, 0 unknown, 0 excluded before ranking (reasons: none).",
+        "hits": [
+          ["1", "Synthetic_Isomer_A", "0.9840", "C8H10N4O2", "matched"],
+          ["2", "Synthetic_Isomer_B", "0.8995", "C8H10N4O2", "matched"],
+          ["3", "Synthetic_Distractor", "0.0535", "C9H12N2O2", "matched"]
+        ]
+      },
+      "assumptions": [
+        "All three synthetic records share precursor m/z 195.0877 and polarities compatible with the query; context is labelled matched for all three.",
+        "The ambiguous fixture is fabricated specifically to show that a high score is not a unique assignment."
+      ],
+      "limitations": [
+        "Ranking orders candidates by the stated scorer; it does not distinguish isomers or establish compound identity.",
+        "No confidence, p-value, q-value or FDR is claimed; additional orthogonal evidence is required."
+      ]
+    },
+    {
+      "id": "comparability-evidence-record",
+      "title": "Build an auditable evidence record",
+      "question": "Are the supplied mass and retention-time residuals comparable within declared criteria?",
+      "inputs": "mass_tolerance_ppm=5.0; rt_tolerance_min=0.2; mass_residuals_ppm=[1.2,-0.8,2.1]; rt_residuals_min=[0.05,-0.03,0.02]; identical declared HCD positive MS2 profiles at 35 eV.",
+      "units": "Mass residuals/tolerance in ppm; RT residuals/tolerance in minutes; collision energy in eV.",
+      "version": "1.1.0",
+      "tolerance": "Status and interval values exact; residual values exact to the stated inputs.",
+      "expected": {
+        "schema_version": "1.0",
+        "overall_status": "comparable_within_declared_criteria",
+        "mass_status": "comparable_within_declared_tolerance",
+        "mass_interval_low": -0.8,
+        "mass_interval_high": 2.1,
+        "rt_status": "comparable_within_declared_tolerance",
+        "rt_interval_low": -0.03,
+        "rt_interval_high": 0.05,
+        "context_status": "comparable_declared_fields_match",
+        "evidence_sources": {
+          "mass": "explicit_residuals_ppm",
+          "retention_time": "explicit_residuals_min",
+          "acquisition_context": "explicit_profiles"
+        }
+      },
+      "assumptions": [
+        "Tolerances are external declared criteria, not calibrated statistical thresholds.",
+        "The two declared acquisition profiles are explicit inputs; no file metadata is read or inferred."
+      ],
+      "limitations": [
+        "Observed residual ranges are not confidence intervals and carry no coverage probability.",
+        "Comparability is dimension-wise evidence, not a composite confidence score or identification."
+      ]
+    }
+  ]
+}

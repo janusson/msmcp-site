@@ -20,7 +20,7 @@
 NODE_BIN := ./node_modules/.bin
 STAMP := node_modules/.install-stamp
 
-.PHONY: help deps ci-deps deps-sync dev preview lint format-check format-fix unit-test test verify build clean clean-all check audit outdated check-links check-upstream check-render all
+.PHONY: help deps ci-deps deps-sync dev preview lint format-check format-fix unit-test test verify build clean clean-all check audit outdated check-links check-upstream check-examples check-render all
 
 ## help          Show this help
 help:
@@ -97,6 +97,10 @@ check-links: build
 ## check-upstream Compare the site's data module with the pinned MSMCP release
 check-upstream: $(STAMP)
 	node scripts/check-upstream.mjs
+
+## check-examples Verify scientific examples against the published MSMCP wheel (networked)
+check-examples:
+	python3 scripts/verify-examples.py
 
 ## check-render  Render every route in headless Chromium (run `make preview` first)
 check-render: build

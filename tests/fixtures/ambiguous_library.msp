@@ -1,0 +1,32 @@
+# MSMCP site tutorial fixture: SYNTHETIC demonstration library.
+# Two fabricated records share the query precursor m/z so the tutorial can show
+# that a ranked candidate list does not establish compound identity. These are
+# not measured spectra and not a validated reference library.
+Name: Synthetic_Isomer_A
+Formula: C8H10N4O2
+PrecursorMZ: 195.0877
+Ion_mode: P
+Num Peaks: 4
+110.0713 40.0
+120.0808 100.0
+138.0662 420.0
+150.0000 50.0
+
+Name: Synthetic_Isomer_B
+Formula: C8H10N4O2
+PrecursorMZ: 195.0877
+Ion_mode: P
+Num Peaks: 4
+110.0713 40.0
+120.0808 100.0
+138.0662 420.0
+160.0000 200.0
+
+Name: Synthetic_Distractor
+Formula: C9H12N2O2
+PrecursorMZ: 195.0877
+Ion_mode: P
+Num Peaks: 3
+110.0713 10.0
+120.0808 20.0
+180.0000 100.0
