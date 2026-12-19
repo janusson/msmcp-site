@@ -6,12 +6,10 @@ computational mass spectrometry.
 
 **Live at:** https://msmcp.dev — deployed from this repository to GitHub Pages.
 
-The site documents **MSMCP 1.0.4** (tagged 2026-12-17, commit `106e5ca`; published on
-PyPI 2026-12-17), the latest published release. The `1.1.0` release candidate lives
-upstream in a draft PR and is deliberately not advertised here until publication is
-verified. It exists
-to answer, for an analytical chemist who understands LC-MS/MS but not MCP
-internals:
+The site documents **MSMCP 1.1.0** (tag commit `4f5a89e`; published on PyPI
+2026-12-17T23:57Z and GitHub Release 2026-12-17T23:58Z), the latest publicly verified
+release. It exists to answer, for an analytical chemist who understands LC-MS/MS but
+not MCP internals:
 
 1. what MSMCP can do today;
 2. which acquisition and library formats it reads;
@@ -31,12 +29,13 @@ document it ships. Nothing is benchmarked, estimated, or invented.
 | ------------------ | -------------- | ---------------------------------------------------------------------------------------------------------- |
 | `/`                | Overview       | Product statement, analytical task categories, boundaries, validation strip, install command               |
 | `/workflows/`      | Workflows      | Investigating an unknown feature; run-level triage; the synthetic worked example                           |
-| `/get-started/`    | Get started    | Pinned install, allowed root, health check, client configuration, extras, troubleshooting                  |
-| `/tools/`          | Tools          | Ten task-oriented guides, then the complete reference for all 15 registered tools                          |
+| `/tutorials/`      | Tutorials      | Five concise reproducible tutorials: accurate mass, isotope/adduct, MS/MS comparison, ambiguity, evidence  |
+| `/get-started/`    | Get started    | Pinned install, allowed root, health check, client configurations, extras, troubleshooting                 |
+| `/tools/`          | Tools          | Eleven task-oriented guides, then the complete reference for all 16 registered tools                       |
 | `/inputs/`         | Inputs         | Compatibility matrices, library formats, missing-metadata rules, supported vs validated                    |
 | `/interpretation/` | Interpretation | The chain from measurement to unsupported inference; mass error, isotopes, cosine, ranking, identification |
 | `/validation/`     | Validation     | Status vocabulary, capability matrix, per-status evidence and limitations                                  |
-| `/security/`       | Security       | Trust boundary, local data, configuration defaults, limitations, permanent out-of-scope                    |
+| `/security/`       | Security       | Trust boundary, local data, structured errors, configuration defaults, limitations, permanent out-of-scope |
 
 The route table lives in `src/data/msmcp.mjs` (`ROUTES`). The header, footer,
 landing-page route grid, `sitemap.xml` and the build verifier all derive from it,
@@ -45,15 +44,15 @@ so adding a route means adding one entry and one page.
 ### Why routes rather than one page
 
 The previous site was a single long page. Once the content had to cover two
-workflows, ten task guides, a compatibility matrix, a validation matrix, a
-configuration reference and a full tool reference, a single document became the
-wrong shape: it mixed reference material into the landing narrative and pushed
+workflows, five tutorials, eleven task guides, a compatibility matrix, a validation
+matrix, a configuration reference and a full tool reference, a single document
+became the wrong shape: it mixed reference material into the landing narrative and pushed
 against the document-size contract. Focused routes keep the landing page to a
 thirty-second answer and let each reference page carry its own outline.
 
 ### Why no site search
 
-Eight routes with per-page outlines, a persistent header and inline cross-links
+Nine routes with per-page outlines, a persistent header and inline cross-links
 are navigable without search. A static search would need either a client-side
 index (this site ships zero JavaScript by contract) or a third-party service
 (no third parties, no telemetry). The decision is therefore: no search. If the
@@ -64,15 +63,19 @@ index — not with a runtime dependency.
 
 JSON-LD requires a `<script>` element, and the build contract forbids every
 script element to keep the zero-JavaScript guarantee verifiable. The metadata
-that actually matters for this site — canonical URL, title, description, Open
-Graph and Twitter cards — is in `<head>` on every route.
+that actually matters for this site — canonical URL, title, description, author,
+robots directives, Open Graph and Twitter cards, and a `llms.txt` alternate link —
+is in `<head>` on every route. Machine-readable discovery uses a generated plain-text
+`/llms.txt` rather than JSON-LD; `llms.txt` is an optional convention, not an
+interoperability guarantee.
 
 ## Single source of truth
 
 `src/data/msmcp.mjs` is the only place the following are written down:
 
 - release version, Python floor, repository, tagged commit, PyPI and GitHub URLs;
-- the three install commands and the two client configurations' arguments;
+- the three install commands and the client configuration arguments;
+- the generated `llms.txt` and all page metadata;
 - the registered tool inventory, with inputs, outputs, file/reference/state
   behaviour, limits and caveats;
 - acquisition and library format matrices, including SQLite and the opt-in
@@ -80,7 +83,8 @@ Graph and Twitter cards — is in `<head>` on every route.
 - instrument-class defaults, the 14 canonical adducts, environment variables and
   their defaults;
 - validation capabilities, statuses, evidence classes and limitations;
-- the captured scientific values and fixture digests;
+- the captured scientific values and fixture digests, mirrored by the executable
+  example specification in `tests/fixtures/scientific-examples.json`;
 - the route table;
 - the caution texts and which pages must carry them.
 
@@ -90,16 +94,18 @@ Pages import these values. They do not re-type them.
 
 Three layers, deliberately separate:
 
-| Layer                      | Command                           | Proves                                                                                                                                                                                                                                                                                                                                                                                          | Needs network |
-| -------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| Unit and invariant tests   | `make unit-test`                  | Helpers, parsing, palette contrast, data-module invariants, lockfile/Node pins                                                                                                                                                                                                                                                                                                                  | No            |
-| Build contracts            | `make verify` (inside `make all`) | Every route built; one entry per registered tool; tolerance, default, adduct, format and validation cells match the data module; cautions present; captured values and digests unchanged; every release string is the pinned version; internal routes and anchors resolve; no scripts, no insecure or untrusted links, no local absolute paths; sitemap lists exactly the routes; zero JS files | No            |
-| Upstream drift check       | `make check-upstream`             | The data module still matches the pinned tag's `pyproject.toml`, tool registrations, `instruments.py`, adduct table, README configuration table, library suffixes, pinned documents and PyPI metadata                                                                                                                                                                                           | Yes           |
-| Live link and anchor check | `make check-links`                | Every external HTTPS URL resolves, and every `blob/<ref>/*.md#heading` link names a heading that still exists at that tag                                                                                                                                                                                                                                                                       | Yes           |
+| Layer                      | Command                           | Proves                                                                                                                                                                                                                                                                                                                                                                                                                                             | Needs network |
+| -------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Unit and invariant tests   | `make unit-test`                  | Helpers, parsing, palette contrast, data-module invariants, lockfile/Node pins, config snippets                                                                                                                                                                                                                                                                                                                                                    | No            |
+| Build contracts            | `make verify` (inside `make all`) | Every route built; one entry per registered tool; tolerance, default, adduct, format and validation cells match the data module; cautions present; captured values and digests unchanged; tutorial sections and configs checked; every release string is the pinned version; internal routes and anchors resolve; no scripts, no insecure or untrusted links, no local absolute paths; sitemap and llms.txt list exactly the routes; zero JS files | No            |
+| Upstream drift check       | `make check-upstream`             | Data module matches the pinned tag's `pyproject.toml`, tool registrations, `instruments.py`, adduct table, README configuration table, library suffixes, pinned documents; PyPI **latest** equals `RELEASE.version`; GitHub Release and tag commit match                                                                                                                                                                                           | Yes           |
+| Executable examples check  | `make check-examples`             | Runs the published `msmcp==1.1.0` wheel over real stdio; checks all six quantitative examples with explicit tolerances, fixture SHA-256 hashes, and the structured error contract                                                                                                                                                                                                                                                                  | Yes           |
+| Live link and anchor check | `make check-links`                | Every external HTTPS URL resolves, and every `blob/<ref>/*.md#heading` link names a heading that still exists at that tag                                                                                                                                                                                                                                                                                                                          | Yes           |
 
 `make all` runs the first two. The networked checks are opt-in locally and run in
-the weekly maintenance workflow, because the CI gate stays deterministic and
-offline.
+the weekly maintenance workflow (except `check-examples`, which needs `uvx` and is
+run explicitly on release synchronization), because the CI gate stays deterministic
+and offline.
 
 ### What is machine-checked, and what still needs a human
 
@@ -111,7 +117,11 @@ Machine-checked:
   compared cell by cell against the data module — and, by `check-upstream`,
   against the release itself;
 - format matrices and validation statuses;
-- the exact captured scientific values and the two fixture digests;
+- the exact captured scientific values and fixture digests (three synthetic fixtures);
+- the five tutorial sections and their quantitative values;
+- client configuration snippets for Claude Desktop/mcpServers, Zed, VS Code, OpenCode
+  and Codex;
+- `llms.txt`, author metadata, sitemap and robots;
 - the required caution sentences on the pages that need them;
 - route/anchor integrity, security hygiene, accessibility structure, sitemap,
   robots and asset existence;
@@ -138,9 +148,9 @@ during this work:
 
 | Claim on the site                                    | Source                                                                                                       |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Version, Python floor, extras                        | `pyproject.toml` at tag `1.0.4`                                                                              |
-| Published on PyPI as 1.0.4                           | `https://pypi.org/pypi/msmcp/json` (checked by `check-upstream`)                                             |
-| Tool names, arguments, defaults, limits              | `src/msmcp/tools/*.py` at `1.0.4`                                                                            |
+| Version, Python floor, extras                        | `pyproject.toml` at tag `1.1.0`                                                                              |
+| Published on PyPI as 1.1.0                           | `https://pypi.org/pypi/msmcp/json` (checked by `check-upstream`)                                             |
+| Tool names, arguments, defaults, limits              | `src/msmcp/tools/*.py` at `1.1.0`                                                                            |
 | Instrument-class tolerances                          | `src/msmcp/instruments.py`                                                                                   |
 | 14 canonical adducts                                 | `src/msmcp/tools/chem.py` (`_ADDUCT_DB`)                                                                     |
 | Environment variables and defaults                   | `README.md` configuration table, cross-checked against `security.py`, `state/store.py`, `models/backends.py` |
@@ -154,17 +164,23 @@ during this work:
 | Chromatogram schema and bounds                       | `docs/chromatograms.md`                                                                                      |
 | Security boundaries                                  | `README.md` security notes, `ARCHITECTURE.md`                                                                |
 | Isotope, adduct, precursor, cosine and search output | Captured from the released tools; see below                                                                  |
-| Offline wheelhouse procedure and distribution notes  | `docs/distribution.md` at `1.0.4`                                                                            |
-| Registry manifest and ownership marker               | `server.json` and PyPI metadata at `1.0.4` (marker checked by `check-upstream`)                              |
-| Optional DreaMS checkpoint download                  | `src/msmcp/models/backends.py` (`PreTrainedModel.from_name` on first use)                                    |
+| Offline wheelhouse procedure and distribution notes  | `docs/distribution.md` at `1.1.0`                                                                            |
+| Registry manifest and ownership marker               | `server.json` and PyPI metadata at `1.1.0` (marker checked by `check-upstream`)                              |
+| Optional DreaMS checkpoint / offline provisioning    | `src/msmcp/models/backends.py`, README configuration table (`MSMCP_DREAMS_CKPT`)                             |
+| Structured error contract and annotations            | `docs/protocol-error-contract.md`, `src/msmcp/protocol.py`, published 1.1.0 stdio probe                      |
+| 1.1.0 research records                               | `VALIDATION_MATCHING_59.md`, `VALIDATION_SIGNED_EMBEDDING_103.md`, `VALIDATION_NULL_MODEL_12_51.md`          |
 
 Prose lags resolved in favour of the published artefact:
 
-- The `1.0.3` tag's README still named `1.0.2`; `1.0.4` corrected its status
-  block and added the offline installation procedure and registry manifest. The
-  site follows the published package (PyPI metadata, wheel and tag), not stale
-  prose. `1.0.4` changes distribution and documentation only; no analytical
-  code changed from `1.0.3`, so the captured scientific values are unchanged.
+- The `1.1.0` tag README status line still says `1.0.4` is current, while PyPI
+  published `msmcp 1.1.0` (2026-12-17T23:57Z), GitHub Release `1.1.0` was published
+  (2026-12-17T23:58Z) and annotated tag `1.1.0` resolves to commit
+  `4f5a89eb5cbcf9400c8c194c76158c62c77f40fa`. `check-upstream` now fails unless
+  PyPI latest, the GitHub Release and the tag commit all agree with the site's
+  pinned release, so this class of stale prose cannot silently persist.
+- Upstream `examples/reproducible_workflows.py` still describes `1.0.2` and 15 tools
+  in its docstring; the released wheel independently reported `1.1.0` and 16 tools
+  during qualification. The site follows the published package.
 
 ### Claims removed or corrected from the previous single page
 
@@ -188,7 +204,9 @@ Prose lags resolved in favour of the published artefact:
 ## Verified scientific examples
 
 Every captured value lives in `VALUES` in `src/data/msmcp.mjs` and is asserted by
-`make verify`.
+`make verify`; the machine-readable specification of inputs, units, expected
+outputs, tolerances, assumptions, version, fixture provenance and limitations is
+`tests/fixtures/scientific-examples.json`, executed by `scripts/verify-examples.py`.
 
 | Value                   | Call                                                                        | Captured                                                                       |
 | ----------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -200,26 +218,35 @@ Every captured value lives in `VALUES` in `src/data/msmcp.mjs` and is asserted b
 | Caffeine fixture search | `list_spectra` → `load_spectrum` → `search_library` → `check_search_status` | Caffeine 1.0000, C8H10N4O2, 195.0877; 4 records excluded by the precursor gate |
 | Fixture digests         | `sha256sum examples/caffeine_spectrum.mgf examples/caffeine_library.msp`    | `b185682e…a3f6`, `b2cbfb00…a436`                                               |
 
-### Regenerating them
+### Executable specification and verification
 
-The two example files are synthetic fixtures shipped with the release; the values
-above are what the tools print, not analytical results.
+The example inputs, units, expected outputs, tolerances, assumptions, package
+version, fixture provenance and interpretation limitations are recorded in
+`tests/fixtures/scientific-examples.json`. Three synthetic fixtures live under
+`tests/fixtures/`: the two caffeine files copied byte-for-byte from the published
+`1.1.0` tag and an additional synthetic ambiguous-match library written for the
+tutorial page. Their SHA-256 hashes are asserted before any tool runs.
 
 ```bash
-# Fetch the pinned fixtures (outside this repository).
-git clone --depth 1 --branch 1.0.4 https://github.com/janusson/MSMCP.git /tmp/MSMCP-1.0.4
+# Run every scientific example against the published msmcp==1.1.0 wheel.
+make check-examples
 
-# Run the same calls the pages quote, through a real stdio session.
-uv run --with "mcp[cli]>=2.2.0" python scripts/capture-examples.py \
-    --examples-dir /tmp/MSMCP-1.0.4/examples
-
-# Verify the fixture bytes match the published digests.
-shasum -a 256 /tmp/MSMCP-1.0.4/examples/caffeine_spectrum.mgf \
-               /tmp/MSMCP-1.0.4/examples/caffeine_library.msp
+# Write a machine-readable verification receipt (tutorial 5 evidence record).
+python3 scripts/verify-examples.py --json-out /tmp/msmcp-examples-receipt.json
 ```
 
-Copy any changed values into `VALUES`, then run `make all`. If a value changes
-without an intentional release bump, the build fails before the site ships.
+`scripts/verify-examples.py` launches the published wheel over real stdio
+JSON-RPC, never adjusts expected values to make a check pass, verifies the
+structured error contract and leakage rules, and checks that the server reports
+version `1.1.0` with 16 tools. It complements `scripts/capture-examples.py`,
+which prints raw tool output when capturing a new release; both scripts read the
+single release version from `src/data/msmcp.mjs` instead of hard-coding it.
+
+To refresh an example after a real upstream change, run the pinned capture
+script against the new tag, investigate any discrepancy, update `VALUES`, the
+JSON specification and the tutorials page together only after confirming the
+cause, then run `make all` and `make check-examples`. Never weaken a tolerance
+just to make a check green.
 
 ### Headless verification path
 
@@ -230,23 +257,109 @@ entry point (upstream's source checkout adds example workflow scripts under
 headless check. Its captured output uses the same `VALUES.caffeine` numbers asserted
 above, so a release change that moves them breaks the build rather than the page.
 
-## Updating the pinned release
+## Release synchronization
+
+`src/data/msmcp.mjs` is the single authoritative release-version input. Pages,
+metadata, `sitemap.xml`, `llms.txt` and the capture/verification scripts derive the
+version, commit and commands from it; `verify-build` rejects mixed release strings
+in the built HTML (`MSMCP x.y.z`, `msmcp==x.y.z`, `release/tag/PyPI as x.y.z`) and
+welded versions such as `MSMCP1.1.0`.
+
+`scripts/check-upstream.mjs` locks the site to published reality rather than just a
+source tag:
+
+- the pinned tag's `pyproject.toml`, tool registrations (including
+  `assess_acquisition_comparability`), instrument classes, 14 adducts, README
+  configuration table (13 environment variables), formats and pinned documents
+  must match the data module;
+- PyPI **latest** (`info.version`) must equal `RELEASE.version`, and the release
+  artifact list must include it;
+- GitHub Release `v` must be published (not draft/prerelease) and annotated tag
+  `v` must resolve to `RELEASE.commit`;
+- the PyPI description must carry the MCP Registry ownership marker.
+
+This check caught the Phase 0 discrepancy that `msmcp 1.1.0` was published while
+the site still pinned `1.0.4`. The site follows PyPI/GitHub Release/tag metadata
+over stale README prose (the 1.1.0 tag README status line still says 1.0.4).
+
+### Updating the pinned release
 
 1. Read the new tag: `pyproject.toml`, `CHANGELOG.md`, `SCIENTIFIC_VALIDATION.md`,
-   `VALIDATION_SIMILARITY.md`, `VALIDATION_SIGNIFICANCE.md`, `README.md`,
-   `docs/chromatograms.md`, the tool modules and `instruments.py`.
+   `VALIDATION_*.md`, `README.md`, `docs/`, the tool modules and `instruments.py`.
 2. Edit `RELEASE` in `src/data/msmcp.mjs` (version, Python floor, commit and tag
-   date). Every command, link and version string derives from it.
-3. Re-run `scripts/capture-examples.py` against the new tag and update `VALUES`.
+   date); update `tests/fixtures/scientific-examples.json` version and docs links.
+3. Re-run `scripts/capture-examples.py` against the new tag, investigate changes,
+   then update `VALUES`, the example specification and tutorials only as justified.
 4. Update `TOOLS`, `INSTRUMENT_CLASSES`, `ADDUCTS`, `ENV_VARS`,
    `ACQUISITION_FORMATS`, `LIBRARY_FORMATS` and `VALIDATION_CAPABILITIES` from the
-   new source. Update the prose on `/tools/`, `/inputs/`, `/interpretation/`,
-   `/validation/` and `/security/` where behaviour changed.
-5. Run `make check-upstream` — it fails on any remaining mismatch against the tag.
-6. Run `make all`, then `make check-links`, then review the rendered pages.
-7. Commit the release bump as one change. Never bump the version without
-   re-capturing the values, and never leave an old version string anywhere: the
-   build rejects mixed versions.
+   new source and update affected prose.
+5. Run `make check-upstream` (must agree with published PyPI/Release/tag), `make
+all`, `make check-examples`, `make check-links`, and `make check-render`.
+6. Commit the release bump as one coherent change; open a draft PR. Do not merge
+   or deploy without owner authorization.
+
+## Independent onboarding qualification (2026-12-18)
+
+Performed against the published `msmcp==1.1.0` wheel:
+
+- **Pinned uvx launch:** `initialize` reported version `1.1.0`, `tools/list`
+  advertised 16 tools, representative chemistry/cosine/library calls succeeded.
+- **Clean offline install:** built a 38-wheel wheelhouse from tag `1.1.0` using
+  the documented `uv export` / `pip download` steps, installed into a fresh
+  Python 3.13 venv with `pip --no-index --find-links`, and confirmed version
+  `1.1.0` + 16 tools over stdio.
+- **Optional dependency failures reproduced:** missing imaging extra returned
+  `MISSING_DEPENDENCY` with the `msmcp[imaging]` recovery; SMILES without RDKit
+  returned `MISSING_DEPENDENCY` with the `msmcp[chem]` recovery; `dreams`/`lsm-ms2`
+  without backend/checkpoint returned `BACKEND_UNAVAILABLE` recommending
+  `MSMCP_DREAMS_CKPT` / `MSMCP_LSM_MS2_CKPT` or classical scoring.
+- **Malformed/boundary inputs reproduced:** malformed mzML → `MALFORMED_FILE`;
+  unsupported library → `UNSUPPORTED_FORMAT`; `/etc/hosts` → `PATH_OUT_OF_ROOT`;
+  unknown argument → `UNKNOWN_ARGUMENT` with sanitized `field_paths`; malformed
+  job ID → `INVALID_ARGUMENT`; unknown well-formed job ID → successful
+  `Failed (not found)`; after every error `ping()` still succeeded.
+- **Client configurations:** Claude Desktop/mcpServers, Zed, VS Code portable
+  `mcpServers`, OpenCode V2 `mcp.servers` and Codex `[mcp_servers.msmcp]` snippets
+  were checked against official documentation on 2026-12-18; JSON forms are parsed
+  by the build checks. No desktop host was launched in this qualification, and the
+  site labels them as schema/document-reviewed rather than host-tested.
+
+The reproduced failures above are the basis of the `/get-started/#troubleshooting`
+entries; hypothetical failures were not added.
+
+## Discoverability and metadata review (2026-12-18)
+
+- Every route has a unique title, 50+ character description, canonical URL,
+  Open Graph/Twitter card, author and robots metadata; `/sitemap.xml` lists all
+  nine routes and `robots.txt` points at it.
+- `/llms.txt` is generated from the data module with the release version, install
+  command, 16-tool inventory, page descriptions, environment variables and
+  interpretation cautions. It is treated as an optional orientation convention,
+  not a standalone interoperability guarantee.
+- JSON-LD remains deliberately excluded because the zero-JavaScript build
+  contract forbids `<script>` elements; metadata and semantic HTML carry the
+  indexable information instead.
+- Repository, PyPI, release, changelog, citation, licence, validation and related
+  project links are cross-checked by `make check-links`.
+
+## Technical maintenance review (2026-12-18)
+
+- **Dependency advisories:** 4 moderate advisories remain in the build-time
+  `astro → svgo → css-select → css-what` chain (`css-what` 7.0.0). Upstream
+  `svgo@4.1.0` still declares `css-what: ^7.0.0` / `css-select: ^6.0.0`; the fixed
+  `css-what@8.1.0` would require forcing a major transitive override, and
+  `npm audit fix --force` proposes a breaking Astro downgrade. Not applied.
+  No runtime exposure exists: the site emits zero client JavaScript and does not
+  pass untrusted SVG/CSS to SVGO. `semver` was already patched to 7.8.6.
+- **CI:** weekly maintenance now reads `.node-version` (24) like the Pages gate;
+  the Pages gate still runs the full offline `make all` before build/deploy.
+- **Accessibility/responsive/print:** `make check-render` passed across 9 routes ×
+  5 viewports, both colour schemes and print; screenshots reviewed for the new
+  tutorials page and navigation.
+- **Asset/build sizes:** HTML stays under the 120 KB per-page budget, zero JS files
+  emitted, one CSS bundle, one OG image and favicon.
+- **Documentation consistency:** 16 tools, 13 environment variables, 9 routes and
+  release 1.1.0 agree across the data module, pages, README and checks.
 
 ## Local development
 
@@ -277,7 +390,8 @@ make deps-sync       # verify package-lock.json satisfies package.json (offline)
 make audit           # npm audit; classifies any advisories instead of hiding them
 make outdated        # list outdated npm packages
 make check-links     # every external URL and pinned documentation anchor
-make check-upstream  # site data still matches the pinned MSMCP release
+make check-upstream  # site data still matches the published MSMCP release
+make check-examples  # verify scientific examples against the published wheel
 make check-render    # every route in headless Chromium (needs `make preview` in another shell)
 ```
 
@@ -315,18 +429,21 @@ server and a Chromium binary (`CHROME`, default
 │   └── robots.txt               # sitemap is generated from ROUTES
 ├── scripts/
 │   ├── capture-examples.py      # re-runs the pinned tools and prints the values the site quotes
+│   ├── verify-examples.py       # asserts scientific examples, tolerances and error contract against the wheel
 │   ├── check-links.mjs          # external URL + pinned documentation anchor resolver
 │   ├── check-render.mjs         # headless-Chromium overflow, theme and print audit
-│   ├── check-upstream.mjs       # drift check against the pinned MSMCP release
+│   ├── check-upstream.mjs       # drift check against published PyPI/Release/tag and source
 │   ├── make-og-card.py          # regenerates og.png by hand when the headline changes
 │   └── verify-build.mjs         # per-route and cross-route build contracts
 ├── src/
 │   ├── components/              # header, footer, caution, status badge, figures
 │   ├── data/msmcp.mjs           # THE single source of truth (see above)
-│   ├── layouts/BaseLayout.astro # head, meta/OG, skip link, header, outline, footer
-│   ├── pages/                   # the eight routes plus the generated sitemap
+│   ├── layouts/BaseLayout.astro # head, meta/OG, author, llms link, skip link, header, outline, footer
+│   ├── pages/                   # nine routes, generated sitemap and generated llms.txt
 │   └── styles/global.css        # @theme tokens + shared primitives
-└── tests/site-contracts.test.mjs # offline unit and invariant tests
+├── tests/
+│   ├── fixtures/                # synthetic scientific fixtures + scientific-examples.json spec
+│   └── site-contracts.test.mjs  # offline unit and invariant tests
 ```
 
 ## Design and accessibility decisions
@@ -364,27 +481,41 @@ server and a Chromium binary (`CHROME`, default
   at `ericjanusson.ca/projects/#masspilot`, because its repository is private).
   None is described as a runtime dependency or shipped integration.
 - The security and get-started pages state that the **core server** makes no
-  runtime network calls, while the optional DreaMS embedding backend downloads
-  its pre-trained checkpoint on first use and LSM-MS2 loads only a checkpoint
-  path supplied by the operator. The same disclosure is a required caution on
-  the overview, tools, interpretation, get-started and security pages, checked
-  by `verify-build`.
+  runtime network calls, while optional DreaMS/LSM-MS2 embedding backends may
+  download or load weights (`openWorldHint=true` on `compute_cosine` and
+  `search_library`). `MSMCP_DREAMS_CKPT` and `MSMCP_LSM_MS2_CKPT` accept
+  pre-provisioned local checkpoints for offline inference. The same disclosure is
+  a required caution on the overview, tutorials, tools, interpretation, get-started
+  and security pages, checked by `verify-build`.
 - `/get-started/` documents the offline wheelhouse install from
   `docs/distribution.md`; the core wheelhouse deliberately excludes optional
-  extras and model weights.
+  extras and model weights. `MSMCP_JOB_DB` optionally persists search-job records
+  in local SQLite; the default remains in-process, and interrupted work is never
+  resumed.
+- Failed tool calls return `isError: true` with a stable
+  `structuredContent.error` (`code`, `category`, sanitized `field_paths`,
+  input-free message and recovery). Scientific negatives and insufficient-evidence
+  statuses remain successful results; unknown arguments are rejected; the stdio
+  session survives errors.
 
 ## Provenance of the examples on the site
 
 - **Library search demo:** reproduces the synthetic caffeine fixtures shipped in
-  release 1.0.4 (`examples/caffeine_spectrum.mgf` against
-  `examples/caffeine_library.msp`). Because the query duplicates a library record,
-  this verifies tool mechanics only — not identification accuracy or statistical
-  significance. Production `search_library` reports no p-values, q-values or
-  calibrated FDR.
+  release 1.1.0 (`examples/caffeine_spectrum.mgf` against
+  `examples/caffeine_library.msp`, copied into `tests/fixtures/` with matching
+  SHA-256 digests). Because the query duplicates a library record, this verifies
+  tool mechanics only — not identification accuracy or statistical significance.
+  Production `search_library` reports no p-values, q-values or calibrated FDR.
+- **Ambiguous library tutorial:** uses a synthetic `ambiguous_library.msp` written
+  for this site; all three records are fabricated and share the query precursor to
+  demonstrate why a ranked list is not an identification.
 - **Isotope envelope:** `annotate_isotopes("C6H12O6", isotopologues=3)` output,
   matching `SCIENTIFIC_VALIDATION.md` without rounding.
 - **Cosine, adduct and precursor examples:** captured from the pinned tools with
-  the calls shown on the page.
+  the calls shown on the page; verified by `scripts/verify-examples.py`.
+- **Comparability example:** captured structuredContent from
+  `assess_acquisition_comparability` on explicit residuals and declared profiles;
+  observed residual ranges are not confidence intervals.
 
 ## Deployment
 

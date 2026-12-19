@@ -11,7 +11,7 @@ import {
 
 const title = "Inputs & libraries";
 const description =
-  "Which acquisition and spectral-library formats MSMCP reads, which need conversion or an optional extra, and how missing metadata is handled.";
+  "Mass spectrometry data and spectral library formats read by MSMCP, supported extras and metadata handling.";
 
 const outline = [
   { id: "acquisition", label: "Acquisition formats" },
@@ -24,19 +24,17 @@ const outline = [
 <BaseLayout title={title} description={description} outline={outline}>
   <section class="shell pt-12 pb-10">
     <p class="eyebrow">Inputs</p>
-    <h1 class="mt-3 section-heading">
-      Your files, read locally, with no upload and no conversion service.
-    </h1>
+    <h1 class="mt-3 section-heading">Supported data and library formats.</h1>
     <p class="mt-4 page-intro">
-      MSMCP chooses a reader from the file extension. Two formats are parsed by the core install,
-      one needs an optional extra, and vendor-native files are refused with conversion guidance.
-      Libraries are read from disk inside the same boundary as the acquisition.
+      MSMCP selects a reader from the file extension. The core install reads mzML and MGF; imzML
+      requires an optional extra. Vendor files are rejected with conversion guidance. Libraries are
+      read locally from inside MSMCP_ALLOWED_ROOT.
     </p>
   </section>
 
   <section id="acquisition" class="shell scroll-mt-24 pb-14 md:pb-20">
-    <p class="eyebrow">01 · Acquisition formats</p>
-    <h2 class="mt-3 section-heading">Compatibility matrix for spectra and images.</h2>
+    <p class="eyebrow">01 · Data formats</p>
+    <h2 class="mt-3 section-heading">Supported data formats.</h2>
 
     <div
       class="table-scroll mt-6"
@@ -80,9 +78,8 @@ const outline = [
 
     <div class="mt-6 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
       <p>
-        Compressed variants are first-class: <code>.mzML.gz</code> and <code>.mgf.gz</code> are read
-        directly, and the file-size ceiling is enforced against the inflated bytes rather than the
-        compressed size.
+        Gzip variants <code>.mzML.gz</code> and <code>.mgf.gz</code> are read directly. The
+        file-size limit applies to inflated bytes.
       </p>
       <p>
         <code>extract_chromatograms</code> is stricter than the other readers: it accepts mzML and
@@ -93,7 +90,7 @@ const outline = [
 
   <section id="libraries" class="shell scroll-mt-24 pb-14 md:pb-20">
     <p class="eyebrow">02 · Library formats</p>
-    <h2 class="mt-3 section-heading">What search_library can read, and what it will refuse.</h2>
+    <h2 class="mt-3 section-heading">Library formats read by search_library.</h2>
 
     <div
       class="table-scroll mt-6"
@@ -145,59 +142,49 @@ const outline = [
         .
       </p>
       <p>
-        A library path is resolved through the same security policy as the acquisition. A path
-        outside the allowed root, a missing file, an oversized file or an unsupported suffix is
-        refused before a job is dispatched — it is never silently substituted.
+        Library paths use the same access policy as data files. A path outside the allowed root, a
+        missing or oversized file, or an unsupported suffix returns an error before a job starts.
       </p>
       <p>
-        A path with <em>no</em> reader is refused by default. Setting{" "}
-        <code>MSMCP_LIBRARY_FALLBACK=synthetic</code> opts into a deterministic demonstration
-        library seeded from the file name; the dispatch reply and the report name that fallback
-        ahead of any hit table, so a synthetic search cannot be mistaken for a real one.
+        Unsupported library paths are rejected by default. Setting{" "}
+        <code>MSMCP_LIBRARY_FALLBACK=synthetic</code> enables a labelled synthetic demonstration
+        library seeded from the file name; the dispatch reply and report identify the fallback.
       </p>
     </div>
   </section>
 
   <section id="metadata" class="shell scroll-mt-24 pb-14 md:pb-20">
     <p class="eyebrow">03 · Metadata</p>
-    <h2 class="mt-3 section-heading">MSMCP does not invent acquisition metadata.</h2>
+    <h2 class="mt-3 section-heading">Missing metadata stays unset.</h2>
     <div class="max-w-3xl space-y-4 text-small leading-relaxed text-ink-soft">
       <p>
-        A field the file does not state stays absent. Missing polarity, charge, MS level, precursor
-        m/z or isolation window is never filled in from a default, and the consumers of those fields
-        say what they did when the value was missing.
+        Values not stated by a file are left unset, not inferred: polarity, charge, MS level,
+        precursor m/z and isolation window. Tools report when a value is missing.
       </p>
       <p>
-        The mzML reader normalises scan start times to minutes from an explicit second or minute
-        unit, retains the source value and unit, and refuses absent, unsupported or contradictory
-        units. It refuses a spectrum whose decoded m/z and intensity arrays disagree in length. The
-        MGF reader is strict: an unparseable peak line raises rather than being skipped.
+        The mzML reader converts scan times to minutes from an explicit second or minute unit,
+        retains the source value and unit, and rejects missing, unsupported or contradictory units.
+        It also rejects spectra whose decoded m/z and intensity arrays differ in length. The MGF
+        reader rejects unparseable peak lines.
       </p>
       <p>
-        For library records the same rule applies to search eligibility: a record that states a
-        polarity, charge or adduct conflicting with the query is excluded before ranking, while a
-        record that omits one stays ranked and is labelled <em>unknown</em>. The report counts both.
+        For library records, a stated polarity, charge or adduct that conflicts with the query
+        excludes the record before ranking; a missing field leaves the record ranked and marked{" "}
+        <em>unknown</em>.
       </p>
       <p>
-        Because of that, the instrument class is an assumption you supply, not a property MSMCP
-        reads from your file. The{" "}
-        <a class="prose-link" href="/interpretation/#assumptions">
-          interpretation guide
-        </a>{" "}
-        explains what that means for a result.
+        The instrument class is an explicit argument you supply, not a property read from the file.
       </p>
     </div>
   </section>
 
   <section id="supported-vs-validated" class="shell scroll-mt-24 pb-16 md:pb-24">
-    <p class="eyebrow">04 · Two different words</p>
-    <h2 class="mt-3 section-heading">Supported by the software is not independently validated.</h2>
+    <p class="eyebrow">04 · Status</p>
+    <h2 class="mt-3 section-heading">Supported formats and validation status.</h2>
     <div class="mt-5 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
       <p>
-        Every format in the matrices above is <em>supported</em>: it has a reader that runs and
-        produces the common spectrum type. Only a narrower set of paths is <em>validated</em>{" "}
-        against evidence MSMCP did not generate. The two columns are deliberately separate, because
-        a file that opens is not a file whose decoding has been independently confirmed.
+        A format is <em>supported</em> when a reader processes it into the common spectrum type.
+        Only the narrower paths listed on the validation page have independent evidence.
       </p>
       <p>
         The full evidence, tolerances and limitations for each reader are on the{" "}

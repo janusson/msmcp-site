@@ -18,16 +18,16 @@
 
 export const RELEASE = {
   package: "msmcp",
-  version: "1.0.4",
+  version: "1.1.0",
   python: "3.13",
   repo: "https://github.com/janusson/MSMCP",
-  /** Upstream tagged commit for 1.0.4, from `git ls-remote --tags`. */
-  commit: "106e5ca19fdd5b8113d0cf520ba449e78888e803",
+  /** Upstream tagged commit for 1.1.0, from `git ls-remote --tags`. */
+  commit: "4f5a89eb5cbcf9400c8c194c76158c62c77f40fa",
   /** ISO date of that tag's commit (upstream `git log -1`). */
   taggedAt: "2026-12-17",
 };
 
-/** `msmcp==1.0.4` — the pinned distribution every command installs. */
+/** `msmcp==1.1.0` — the pinned distribution every command installs. */
 export const PINNED_PACKAGE = `${RELEASE.package}==${RELEASE.version}`;
 
 /** The stdio server command: hero, quickstart, and both client configs. */
@@ -73,6 +73,13 @@ export const UPSTREAM_DOCS = {
   significanceValidation: githubBlob("VALIDATION_SIGNIFICANCE.md"),
   architecture: githubBlob("ARCHITECTURE.md"),
   distribution: githubBlob("docs/distribution.md"),
+  protocolErrorContract: githubBlob("docs/protocol-error-contract.md"),
+  evidence: githubBlob("docs/evidence-and-interpretation.md"),
+  acquisitionContext: githubBlob("docs/acquisition-context.md"),
+  interopBoundaries: githubBlob("docs/interop-boundaries.md"),
+  matchingValidation: githubBlob("VALIDATION_MATCHING_59.md"),
+  signedEmbeddingValidation: githubBlob("VALIDATION_SIGNED_EMBEDDING_103.md"),
+  nullModelValidation: githubBlob("VALIDATION_NULL_MODEL_12_51.md"),
   registryManifest: githubBlob("server.json"),
   chromatograms: githubBlob("docs/chromatograms.md"),
   sqliteSchema: githubBlob("docs/sqlite_schema.md"),
@@ -95,7 +102,7 @@ export const RELATED_PROJECTS = [
     status: "Exploratory alpha · MIT",
     href: "https://github.com/janusson/MassFlow",
     summary:
-      "Local, chemically informed MS/MS spectral library-search engine with reproducible analytical data. MSMCP's core mzML/MGF readers are independent of it, and the optional imaging extra is the separate lowercase imaging distribution.",
+      "Local MS/MS spectral library search engine. MSMCP's mzML/MGF readers are independent of it; the optional imaging extra uses the separate lowercase imaging distribution.",
   },
   {
     id: "chromamcp",
@@ -103,7 +110,7 @@ export const RELATED_PROJECTS = [
     status: "Specification · no implementation yet",
     href: "https://github.com/janusson/ChromaMCP",
     summary:
-      "Specification for chromatographic domain tools in AI-assisted scientific workflows. MSMCP's bounded chromatogram extraction does not implement ChromaMCP, and the two are not runtime dependencies of one another.",
+      "Specification for chromatographic tools in AI-assisted workflows. MSMCP's chromatogram extraction does not implement ChromaMCP and the two are not runtime dependencies.",
   },
   {
     id: "masspilot",
@@ -111,7 +118,7 @@ export const RELATED_PROJECTS = [
     status: "Proprietary · in development",
     href: "https://ericjanusson.ca/projects/#masspilot",
     summary:
-      "Analytical chemistry workbench and evidence-review prototype for LC-HRMS identifications. Described on the author's project page; no public repository or released integration with MSMCP.",
+      "Analytical chemistry workbench and evidence-review prototype for LC-HRMS data. No public repository or released MSMCP integration.",
   },
 ];
 
@@ -151,54 +158,53 @@ export const ROUTES = [
   {
     path: "/",
     label: "Overview",
-    description:
-      "What MSMCP is, which analytical questions it answers locally, and where to start.",
+    description: "What MSMCP does, supported data and tools, and how to install it.",
   },
   {
     path: "/workflows/",
     label: "Workflows",
-    description:
-      "Two evidence-backed analytical workflows, from inspecting a run to interpreting a candidate list.",
+    description: "Two worked analytical workflows: investigating a feature and triaging a run.",
+  },
+  {
+    path: "/tutorials/",
+    label: "Tutorials",
+    description: "Five reproducible tutorials using the published MSMCP 1.1.0 tools.",
   },
   {
     path: "/get-started/",
     label: "Get started",
-    description: "Install the pinned release, connect an MCP host, and check the server is alive.",
+    description: "Install MSMCP, configure the data root and connect an MCP client.",
   },
   {
     path: "/tools/",
     label: "Tools",
-    description:
-      "Task-oriented guidance for each analytical question, then the complete reference for all registered tools.",
+    description: "Tasks and complete reference for all registered tools.",
   },
   {
     path: "/inputs/",
     label: "Inputs",
     title: "Inputs & libraries",
-    description:
-      "Which acquisition and library formats are read, which need conversion, and how missing metadata is handled.",
+    description: "Supported mass spectrometry data formats, library formats and metadata handling.",
   },
   {
     path: "/interpretation/",
     label: "Interpretation",
     description:
-      "How to read an MSMCP result: what is measured, assumed, computed, ranked, and what remains unestablished.",
+      "How to read mass error, isotope patterns, similarity scores and candidate rankings from MSMCP.",
   },
   {
     path: "/validation/",
     label: "Validation",
-    description:
-      "VALIDATED, PARTIAL and NOT VALIDATED status per capability, each linked to its pinned upstream evidence.",
+    description: "Validation status and source evidence for each capability.",
   },
   {
     path: "/security/",
     label: "Security",
-    description:
-      "Local-data boundaries, runtime limits, configuration defaults, and what MSMCP does not do.",
+    description: "Local data boundaries, runtime limits, configuration and errors.",
   },
 ];
 
-/** Instrument-class defaults from `src/msmcp/instruments.py` at 1.0.4. */
+/** Instrument-class defaults from `src/msmcp/instruments.py` at 1.1.0. */
 export const INSTRUMENT_CLASSES = [
   {
     name: "generic",
@@ -237,7 +243,7 @@ export const INSTRUMENT_CLASSES = [
   },
 ];
 
-/** The 14 canonical adducts `predict_adduct_offset` accepts (1.0.4). */
+/** The 14 canonical adducts `predict_adduct_offset` accepts (1.1.0). */
 export const ADDUCTS = [
   "[M+H]+",
   "[M+Na]+",
@@ -255,7 +261,7 @@ export const ADDUCTS = [
   "[M+Na-2H]-",
 ];
 
-/** Environment variables and their documented 1.0.4 defaults. */
+/** Environment variables and their documented 1.1.0 defaults. */
 export const ENV_VARS = [
   {
     name: "MSMCP_ALLOWED_ROOT",
@@ -273,7 +279,13 @@ export const ENV_VARS = [
     name: "MSMCP_MAX_SPECTRA",
     defaultVal: "1000",
     effect:
-      "Per-request spectrum cap for indexed loads, file-based search and QC scans. extract_chromatograms has its own 10,000 ceiling.",
+      "Spectra one request may process: indexed loads, file-based search and QC scans. extract_chromatograms has its own 10,000 ceiling.",
+  },
+  {
+    name: "MSMCP_MAX_IMZML_PIXELS",
+    defaultVal: "262144",
+    effect:
+      "imzML pixel ceiling checked before any spectrum is yielded; raise it only after benchmarking the target hardware.",
   },
   {
     name: "MSMCP_MAX_REFERENCES",
@@ -304,6 +316,18 @@ export const ENV_VARS = [
       "refuse fails a search whose library is in an unsupported format; the exact value synthetic runs the labelled demonstration library instead. Any other value refuses.",
   },
   {
+    name: "MSMCP_DREAMS_CKPT",
+    defaultVal: "unset",
+    effect:
+      "Path to a pre-provisioned local DreaMS checkpoint for offline inference; when unset the DreaMS backend downloads weights from upstream on first use.",
+  },
+  {
+    name: "MSMCP_JOB_DB",
+    defaultVal: "unset",
+    effect:
+      "Optional local SQLite path for durable search-job records. Unset keeps the in-process executor; use one server process per DB path, and interrupted in-flight jobs report failed rather than resuming.",
+  },
+  {
     name: "MSMCP_LSM_MS2_CKPT",
     defaultVal: "unset",
     effect: "Path to a bring-your-own LSM-MS2 checkpoint. Only point it at files you trust.",
@@ -322,11 +346,12 @@ export const ENV_VARS = [
  * `src/msmcp/tools/*.py` at the pinned tag.
  */
 export const TOOL_GROUPS = [
-  { id: "inspection", label: "Inspect an acquisition and manage references" },
+  { id: "inspection", label: "Inspect data and manage references" },
   { id: "chemistry", label: "Check exact mass, adducts and isotopes" },
   { id: "similarity", label: "Compare MS/MS spectra" },
   { id: "chromatograms", label: "Extract chromatograms" },
   { id: "qc", label: "Review run quality" },
+  { id: "comparability", label: "Assess calibration, alignment and comparability" },
   { id: "search", label: "Search a local spectral library" },
   { id: "diagnostics", label: "Check the server" },
 ];
@@ -480,9 +505,9 @@ export const TOOLS = [
     reference: "reads",
     state: "none",
     limits:
-      "Each side needs exactly one source and at least one peak; m/z must be finite and positive and intensity finite and non-negative. The window defaults to the class (0.02 Da for generic).",
+      "Each side needs exactly one source and at least one peak; inline lists allow at most 100,000 peaks per side, with exactly two finite numbers per peak (m/z > 0, intensity ≥ 0). The window defaults to the class (0.02 Da for generic).",
     caveats:
-      "A score is a normalised intensity agreement over all peaks, not a probability; embeddings require real model weights and raise rather than returning a plausible number. The optional DreaMS backend downloads its pre-trained checkpoint on first use; classical scoring never does.",
+      "A score is a normalised intensity agreement over all peaks, not a probability; embeddings require real model weights and raise rather than returning a plausible number. The tool declares openWorldHint=true because optional DreaMS/LSM-MS2 models may access the network or load local weights; classical scoring never does. Set MSMCP_DREAMS_CKPT to a pre-provisioned checkpoint for offline DreaMS inference.",
     call: "compute_cosine(query_peaks=[[120.0808, 100.0], [136.0757, 60.0]], reference_peaks=[[120.0808, 100.0], [136.0757, 60.0], [500.1000, 55.0]])",
   },
   {
@@ -505,18 +530,36 @@ export const TOOLS = [
   {
     name: "generate_qc_summary",
     group: "qc",
-    purpose: "Report descriptive run-level quality metrics from a local acquisition.",
+    purpose: "Report descriptive run-level quality metrics and bounded acquisition-aware evidence.",
     input: "file_path; instrument_class (optional).",
     output:
-      "Spectrum and TIC counts, peak density, observed intensity distribution (median and unscaled MAD over finite positive values), source precursor activation where stated, diagnostic m/z coincidences and isolation-window metadata.",
+      "Spectrum and TIC counts, peak density, observed intensity distribution (median and unscaled MAD over finite positive values), representation-aware noise-floor applicability, centroid fragment-region observations, prior-MS1 isolation-window composition where an unambiguous association exists, source-declared isolation metadata, bounded diagnostic m/z coincidence detail and provenance.",
     readsFiles: true,
     reference: "none",
     state: "none",
     limits:
       "Scans at most MSMCP_MAX_SPECTRA and says when full-acquisition coverage is unconfirmed. instrument_class sets only the diagnostic-ion window; it does not set a noise floor or SNR scale.",
     caveats:
-      "Intensity statistics are descriptive only — not a noise floor, calibrated SNR, threshold or cross-acquisition score. Diagnostic matches are observed m/z coincidences, not noise-supported fragment evidence or identification; isolation width is not purity.",
+      "Descriptive and bounded evidence only: no numeric noise floor or k·MAD cutoff is estimated for centroided/unknown-profile data; fragment counts are observed peaks, not noise-supported authenticity; isolation-window intensity fractions assume equal transmission and are not isolation purity; diagnostic matches are m/z coincidences, not identification or confidence. Missing, ambiguous or conflicting context stays an explicit status.",
     call: 'generate_qc_summary(file_path="/data/run.mzML", instrument_class="orbitrap")',
+  },
+  {
+    name: "assess_acquisition_comparability",
+    group: "comparability",
+    purpose:
+      "Assess declared mass, retention-time and acquisition-context comparability from explicit anchors, residuals and profiles.",
+    input:
+      "mass_tolerance_ppm and rt_tolerance_min (required, > 0); optional mass_anchors / mass_validation_anchors, rt_anchors / rt_validation_anchors (≤1000 each), mass_model (offset_ppm or affine_da), rt_model (constant_shift, affine or piecewise_linear), mass_method/rt_method (ols or huber), explicit residual lists (≤1000), and explicit acquisition profiles A/B.",
+    output:
+      "structuredContent schema 1.0: parameters, residual evidence sources, separate calibration/alignment fits and held-out validation, comparability statuses per dimension with observed residual ranges, warnings and interpretation limits. No composite score.",
+    readsFiles: false,
+    reference: "none",
+    state: "none",
+    limits:
+      "Pure numerical calculation over the supplied anchors/residuals/profiles; it does not read files, modify spectra or recalibrate data. Fits are refused for insufficient, duplicate, ill-conditioned, non-monotonic or extrapolated evidence. Tolerances are external declared criteria.",
+    caveats:
+      "Observed residual ranges are not confidence intervals and carry no coverage probability. Precedence-based statuses are not confidence or identification scores. A fitted-anchor improvement without held-out improvement is flagged as an overfitting diagnostic, not statistical proof. Missing or insufficient evidence returns an explicit status, not a weak number.",
+    call: "assess_acquisition_comparability(mass_tolerance_ppm=5.0, rt_tolerance_min=0.2, mass_residuals_ppm=[1.2, -0.8, 2.1], rt_residuals_min=[0.05, -0.03, 0.02])",
   },
   {
     name: "search_library",
@@ -532,7 +575,7 @@ export const TOOLS = [
     limits:
       "MSP/NIST text, MGF and SQLite libraries are read from disk behind the allowed root; an unsupported format is refused unless MSMCP_LIBRARY_FALLBACK=synthetic opts into the labelled demonstration library. Non-MS2 and peakless queries are refused; the precursor gate applies only when the query is MS2 and states a usable positive precursor — a missing or non-physical precursor is reported as gate not applied (fragment-only exploratory).",
     caveats:
-      "Hits are candidates ranked by the stated scorer; only the displayed top-20 records are retained in job memory. Every score must be finite in [0, 1] or the job fails, so a negative learned cosine is currently outside the contract. Significance is uncalibrated: no p-values, q-values or FDR claim. Embedding scoring is optional and separate from the offline core; the DreaMS backend downloads its checkpoint on first use, while LSM-MS2 loads only a checkpoint path you supply.",
+      "Hits are candidates ranked by the stated scorer; only the displayed top-20 records are retained in job memory. Every score must be finite in [0, 1] or the job fails; a negative learned cosine is outside the current contract and fails closed. Significance is uncalibrated: no p-values, q-values or FDR claim. Embedding scoring is optional and separate from the offline core; the DreaMS backend downloads weights on first use unless MSMCP_DREAMS_CKPT names a local checkpoint, while LSM-MS2 loads only a checkpoint path you supply. The tool declares openWorldHint=true because optional model backends may access the network.",
     call: 'search_library(database_file="/data/libraries/library.msp", spectrum_reference="ptr:spectrum:…", instrument_class="orbitrap")',
   },
   {
@@ -547,7 +590,7 @@ export const TOOLS = [
     state: "reads job state",
     limits: "The report is delivered once; later polls return a digest unless full_report=True.",
     caveats:
-      "Job state is in memory and does not survive a restart; a lost job is reported as failed, not as still running.",
+      "By default job state is in memory and does not survive a restart; set MSMCP_JOB_DB to a local SQLite path to persist completed, failed and cancelled records across restarts (one server process per DB path; interrupted in-flight work is reported failed, never resumed). A well-formed but unknown job ID is reported as a successful Failed (not found) status; a malformed job_id returns INVALID_ARGUMENT.",
     call: 'check_search_status(job_id="<job ID from search_library>")',
   },
   {
@@ -595,7 +638,7 @@ export const ACQUISITION_FORMATS = [
     support: "Read with msmcp[imaging]",
     validation: "NOT VALIDATED",
     notes:
-      "Pixel coordinates are preserved. Without the extra, a read raises a missing-dependency error rather than fabricating spectra. Importing the backend creates a logs/ directory in the working directory.",
+      "Pixel coordinates are preserved. Without the extra, a read raises a missing-dependency error rather than fabricating spectra. MSMCP_MAX_IMZML_PIXELS (default 262,144) is checked before any spectrum is yielded. Importing the backend creates a logs/ directory in the working directory.",
   },
   {
     id: "vendor",
@@ -625,7 +668,7 @@ export const LIBRARY_FORMATS = [
     support: "Read from disk",
     validation: "NOT VALIDATED",
     notes:
-      "Searchable as a library through the same provider interface and boundary as the acquisition reader. Retains source NAME and TITLE metadata; the display label uses NAME, then TITLE, then the record index.",
+      "Searchable as a library through the same provider interface and boundary as the acquisition reader. Preserves all declared metadata headers (including INCHIKEY-style fields and formula); the display label uses NAME, then TITLE, then the record index.",
   },
   {
     id: "sqlite",
@@ -648,7 +691,7 @@ export const LIBRARY_FORMATS = [
 ];
 
 /**
- * Validation status per capability, from SCIENTIFIC_VALIDATION.md §2 at 1.0.4.
+ * Validation status per capability, from SCIENTIFIC_VALIDATION.md §2 at 1.1.0.
  * Statuses are the upstream vocabulary and are not softened here.
  */
 export const VALIDATION_STATUSES = [
@@ -752,7 +795,7 @@ export const VALIDATION_CAPABILITIES = [
     evidence:
       "Independent child-process session; provenance digest checked against an SHA-256 computed from file bytes",
     limitation:
-      "Provenance completeness across every operation is not validated. load_spectrum and extract_chromatograms require a complete digest within the file-size budget; other provenance capture skips digests above 64 MiB.",
+      "Provenance completeness across every operation is not validated. load_spectrum and extract_chromatograms require a complete digest within the file-size budget; other provenance capture skips digests above 64 MiB. The 1.1.0 structured error contract and hardened boundaries are software-qualified, not a new scientific validation claim.",
     href: UPSTREAM_ANCHORS.scientificSummary,
   },
 ];
@@ -797,6 +840,64 @@ export const VALUES = {
     referenceUtilised: "3 / 4 (75.0%)",
     tolerance: "±0.020 Da (instrument class 'generic')",
   },
+  caffeineIsotope: {
+    call: 'annotate_isotopes(identifier="C8H10N4O2", isotopologues=4)',
+    monoisotopic: "194.0804",
+    peaks: [
+      { label: "M", mz: "194.0804", abundance: "1.0000" },
+      { label: "M+1", mz: "195.0829", abundance: "0.1032" },
+      { label: "M+2", mz: "196.0850", abundance: "0.0089" },
+      { label: "M+3", mz: "197.0872", abundance: "0.0006" },
+    ],
+  },
+  sodiumAdduct: {
+    call: 'predict_adduct_offset(adduct_string="[M+Na]+")',
+    shift: "+22.989221",
+    charge: "+1",
+    polarity: "positive",
+  },
+  doublyChargedAdduct: {
+    call: 'predict_adduct_offset(adduct_string="[M+2H]2+")',
+    shift: "+2.014553",
+    charge: "+2",
+    polarity: "positive",
+  },
+  massFeature: {
+    isotopeCall: 'annotate_isotopes(identifier="C8H10N4O2", isotopologues=4)',
+    adductCall: 'predict_adduct_offset(adduct_string="[M+H]+")',
+    monoisotopic: "194.0804",
+    adductShift: "+1.007276",
+    protonatedMz: "195.087676",
+    passCall:
+      'validate_precursor(theoretical_mass=195.087676, experimental_mass=195.0877, instrument_class="orbitrap")',
+    passError: "0.12",
+    passVerdict: "VALIDATION PASSED",
+    rejectCall:
+      'validate_precursor(theoretical_mass=195.087676, experimental_mass=195.09, instrument_class="orbitrap")',
+    rejectError: "11.91",
+    rejectVerdict: "VALIDATION REJECTED",
+  },
+  ambiguous: {
+    queryFile: "tests/fixtures/caffeine_spectrum.mgf",
+    libraryFile: "tests/fixtures/ambiguous_library.msp",
+    querySha256: "b185682ea472c486f56119f8ddf130f7b40a9ddd80fa632895143dca7fc6a3f6",
+    librarySha256: "0839888fe2219573baad4842dfb8dcf83e50ed2a86f97219e95729545ae477cc",
+    eligibility: "3 matched, 0 unknown, 0 excluded before ranking (reasons: none).",
+    hits: [
+      { rank: "1", compound: "Synthetic_Isomer_A", score: "0.9840", formula: "C8H10N4O2" },
+      { rank: "2", compound: "Synthetic_Isomer_B", score: "0.8995", formula: "C8H10N4O2" },
+      { rank: "3", compound: "Synthetic_Distractor", score: "0.0535", formula: "C9H12N2O2" },
+    ],
+  },
+  comparability: {
+    call: 'assess_acquisition_comparability(mass_tolerance_ppm=5.0, rt_tolerance_min=0.2, mass_residuals_ppm=[1.2, -0.8, 2.1], rt_residuals_min=[0.05, -0.03, 0.02], acquisition_profile_a={"polarity": "positive", "ms_level": 2, "activation_methods": ["HCD"], "collision_energy_ev": 35.0}, acquisition_profile_b={"polarity": "positive", "ms_level": 2, "activation_methods": ["HCD"], "collision_energy_ev": 35.0})',
+    status: "comparable_within_declared_criteria",
+    massStatus: "comparable_within_declared_tolerance",
+    massInterval: "[-0.8, 2.1] ppm",
+    rtStatus: "comparable_within_declared_tolerance",
+    rtInterval: "[-0.03, 0.05] min",
+    contextStatus: "comparable_declared_fields_match",
+  },
   caffeine: {
     queryFile: "examples/caffeine_spectrum.mgf",
     libraryFile: "examples/caffeine_library.msp",
@@ -837,12 +938,24 @@ export const CAUTIONS = [
   {
     id: "candidates",
     text: "A similarity score is a ranking value, not an identification probability, confidence level, p-value or q-value.",
-    pages: ["index.html", "workflows/index.html", "interpretation/index.html", "tools/index.html"],
+    pages: [
+      "index.html",
+      "workflows/index.html",
+      "interpretation/index.html",
+      "tools/index.html",
+      "tutorials/index.html",
+    ],
   },
   {
     id: "significance",
     text: "Production search reports similarity-ranked candidates only; it does not report p-values, q-values or calibrated FDR.",
-    pages: ["index.html", "interpretation/index.html", "validation/index.html", "tools/index.html"],
+    pages: [
+      "index.html",
+      "interpretation/index.html",
+      "validation/index.html",
+      "tools/index.html",
+      "tutorials/index.html",
+    ],
   },
   {
     id: "hit-not-identification",
@@ -852,7 +965,7 @@ export const CAUTIONS = [
   {
     id: "synthetic",
     text: "The shipped caffeine files are fabricated demonstration spectra; they exercise the search mechanics, not analytical performance.",
-    pages: ["index.html", "workflows/index.html", "get-started/index.html"],
+    pages: ["index.html", "workflows/index.html", "get-started/index.html", "tutorials/index.html"],
   },
   {
     id: "tests",
@@ -871,13 +984,25 @@ export const CAUTIONS = [
   },
   {
     id: "model-download",
-    text: "The core server makes no network calls; the optional DreaMS embedding backend downloads its pre-trained checkpoint on first use, while LSM-MS2 loads only a checkpoint path you supply.",
+    text: "The core server makes no network calls; optional DreaMS/LSM-MS2 embedding backends may download or load model weights and declare openWorldHint=true. Set MSMCP_DREAMS_CKPT or MSMCP_LSM_MS2_CKPT to pre-provisioned local checkpoints for offline use.",
     pages: [
       "index.html",
       "get-started/index.html",
       "tools/index.html",
       "interpretation/index.html",
       "security/index.html",
+      "tutorials/index.html",
+    ],
+  },
+  {
+    id: "errors",
+    text: "Invalid requests return isError: true with a stable structured error (code, category, sanitized field_paths, recovery); scientific negatives and insufficient-evidence statuses remain successful results, and the session survives tool errors.",
+    pages: [
+      "get-started/index.html",
+      "tools/index.html",
+      "interpretation/index.html",
+      "security/index.html",
+      "tutorials/index.html",
     ],
   },
 ];

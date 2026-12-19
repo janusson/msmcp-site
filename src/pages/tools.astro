@@ -13,10 +13,10 @@ import {
 } from "../data/msmcp.mjs";
 
 const title = "Tools";
-const description = `Task-oriented guidance for the ${TOOL_COUNT} tools MSMCP ${RELEASE.version} registers, followed by the complete reference for each one.`;
+const description = `Tasks and complete reference for the ${TOOL_COUNT} tools in MSMCP ${RELEASE.version}: inputs, outputs, limits and examples.`;
 
 const outline = [
-  { id: "tasks", label: "By analytical task" },
+  { id: "tasks", label: "By task" },
   { id: "reference", label: "Complete reference" },
   { id: "integration", label: "MCP integration" },
 ];
@@ -24,8 +24,8 @@ const outline = [
 const tasks = [
   {
     id: "task-inspect",
-    title: "Inspect an acquisition",
-    question: "What is in this file, and does it look like the run I think it is?",
+    title: "Inspect a data file",
+    question: "What is in this file, and which spectra does it contain?",
     input: "One local mzML file for a full summary; any supported file for an index.",
     tools: ["load_mzml_summary", "list_spectra"],
     parameters:
@@ -45,8 +45,8 @@ const tasks = [
   {
     id: "task-select",
     title: "Select and load spectra",
-    question: "Which MS2 scan should I work on, and how do I keep its peaks out of the prompt?",
-    input: "A supported acquisition (mzML, MGF or imzML) and a source spectrum index.",
+    question: "Which MS2 scan should I use, and how are its peaks kept out of MCP messages?",
+    input: "A supported data file (mzML, MGF or imzML) and a source spectrum index.",
     tools: ["list_spectra", "load_spectrum", "summarise_reference"],
     parameters:
       "ms_level filters the index; min_peaks skips empty scans. spectrum_index must sit below MSMCP_MAX_SPECTRA (default 1000).",
@@ -67,7 +67,7 @@ const tasks = [
     title: "Extract chromatograms",
     question:
       "What do the TIC, the base-peak trace and a few target-ion traces look like across the run?",
-    input: "One local mzML or mzML.gz acquisition; optionally up to 20 target m/z values.",
+    input: "One local mzML or mzML.gz data file; optionally up to 20 target m/z values.",
     tools: ["extract_chromatograms"],
     parameters:
       "targets_mz, tolerance (default 5.0) with tolerance_unit (ppm or Da, case-sensitive), ms_level (default 1), retention_time_range_min and max_spectra (default and hard maximum 10,000).",
@@ -193,8 +193,8 @@ const tasks = [
   {
     id: "task-qc",
     title: "Review run quality",
-    question: "Was this acquisition worth searching?",
-    input: "A supported acquisition file.",
+    question: "Is this data file ready to search?",
+    input: "A supported data file.",
     tools: ["generate_qc_summary"],
     parameters:
       "instrument_class sets only the diagnostic-ion m/z window (default generic: ±0.02 Da); it does not set a noise floor or SNR scale.",
@@ -211,6 +211,29 @@ const tasks = [
     example: 'generate_qc_summary(file_path="/data/run.mzML", instrument_class="orbitrap")',
   },
   {
+    id: "task-comparability",
+    title: "Assess calibration and comparability",
+    question:
+      "Are two acquisitions or a calibration/alignment result comparable within declared criteria?",
+    input:
+      "Explicit paired mass anchors and/or signed mass residuals in ppm; explicit retention-time anchors and/or residuals in minutes; optional declared acquisition profiles. No files are read.",
+    tools: ["assess_acquisition_comparability"],
+    parameters:
+      "mass_tolerance_ppm and rt_tolerance_min are required external criteria; mass_model, rt_model, mass_method and rt_method select the declared fit; up to 1,000 anchors and residuals per dimension are accepted.",
+    assumptions:
+      "Tolerances are external declared criteria, not calibrated statistical thresholds. Fits use only the supplied anchors; explicit residuals take precedence over derived held-out residuals. Missing or insufficient evidence stays an explicit status.",
+    output:
+      "structuredContent schema 1.0 with separate mass, retention-time and acquisition-context statuses, observed residual ranges, fitted-anchor vs held-out validation, warnings and interpretation limits. No composite score.",
+    boundary:
+      "Observed residual ranges are not confidence intervals and carry no coverage probability. Comparability is neither identification confidence nor method-suitability or regulatory compliance.",
+    failures:
+      "Insufficient, duplicate, ill-conditioned, non-monotonic or extrapolated fits are refused. Missing evidence yields insufficient_evidence/not_comparable statuses as normal successful results, not protocol errors.",
+    provenance:
+      "The result lists the parameters, evidence sources, warnings and interpretation limits that produced each dimension.",
+    example:
+      "assess_acquisition_comparability(mass_tolerance_ppm=5.0, rt_tolerance_min=0.2, mass_residuals_ppm=[1.2, -0.8, 2.1], rt_residuals_min=[0.05, -0.03, 0.02])",
+  },
+  {
     id: "task-state",
     title: "Manage references and search jobs",
     question: "What state is the server holding on my behalf, and how do I release it?",
@@ -225,13 +248,13 @@ const tasks = [
     parameters:
       "full_report=True re-requests a report that has already been delivered; everything else is idempotent.",
     assumptions:
-      "Both stores are in memory: references expire after MSMCP_REFERENCE_TTL_SECONDS and jobs do not survive a restart.",
+      "References are process-local and expire after MSMCP_REFERENCE_TTL_SECONDS. Search jobs are in-memory by default; setting MSMCP_JOB_DB to a local SQLite path persists completed, failed and cancelled records across restarts (one server process per DB path; interrupted in-flight work is reported failed, never resumed).",
     output:
       "Reference summaries, release confirmations, job status, and the full report or a digest.",
     boundary:
-      "A released reference cannot be summarised, and a lost job is reported as failed; neither state is recoverable inside the same process.",
+      "A released reference cannot be summarised, and a lost or interrupted job is reported as failed; interrupted work is not resumed.",
     failures:
-      "An unknown handle or job ID is reported, not raised, except where noted. Releasing or cancelling twice is safe.",
+      "A well-formed but unknown handle or job ID is reported as a successful status, not a protocol error; malformed reference or job IDs return structured INVALID_ARGUMENT errors. Releasing or cancelling twice is safe.",
     provenance: "Reference summaries carry the provenance of the registered spectrum.",
     example: 'check_search_status(job_id="<job ID from search_library>")',
   },
@@ -246,11 +269,10 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
 <BaseLayout title={title} description={description} outline={outline}>
   <section class="shell pt-12 pb-10">
     <p class="eyebrow">Tools</p>
-    <h1 class="mt-3 section-heading">Start from the analytical question, not the function list.</h1>
+    <h1 class="mt-3 section-heading">Tools by task and complete reference.</h1>
     <p class="mt-4 page-intro">
-      MSMCP {RELEASE.version} registers {TOOL_COUNT} tools. The first half of this page is organised
-      by the question an analytical chemist asks; the second half is the complete reference,
-      including which tools touch the filesystem or server state.
+      MSMCP {RELEASE.version} exposes {TOOL_COUNT} tools. The first half groups them by common
+      tasks; the second half is the complete reference with inputs, outputs, limits and examples.
     </p>
     <div class="mt-5">
       <Caution id="candidates" />
@@ -259,7 +281,7 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
 
   <section id="tasks" class="shell scroll-mt-24 pb-14 md:pb-20">
     <p class="eyebrow">01 · By analytical task</p>
-    <h2 class="mt-3 section-heading">Ten questions and what each tool actually establishes.</h2>
+    <h2 class="mt-3 section-heading">Common tasks and their tools.</h2>
 
     <div class="mt-8 space-y-6">
       {tasks.map((task) => (
@@ -308,18 +330,24 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
     <div class="mt-6 grid gap-4 md:grid-cols-2">
       <Caution id="significance" label="Search results" />
       <Caution id="model-download" label="Optional models" />
+      <Caution id="errors" label="Tool errors" />
     </div>
   </section>
 
   <section id="reference" class="shell scroll-mt-24 pb-14 md:pb-20">
     <p class="eyebrow">02 · Complete reference</p>
-    <h2 class="mt-3 section-heading">Every registered tool, with its limits.</h2>
+    <h2 class="mt-3 section-heading">Registered tools and limits.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
-      One row per registration, checked against the pinned release at build time. Only{" "}
-      <code>release_reference</code> and <code>cancel_search</code> mutate server state, and both
-      are idempotent. <code>extract_chromatograms</code> publishes the only domain-specific
-      structured output schema; the remaining tools expose SDK-generated structured wrappers around
-      their text or reference metadata.
+      One entry per registered tool, checked against the pinned release at build time.{" "}
+      <code>release_reference</code> and <code>cancel_search</code> are destructive/idempotent
+      lifecycle controls; <code>load_spectrum</code> allocates a reference,{" "}
+      <code>search_library</code> creates a job and <code>check_search_status</code> consumes the
+      full report once. <code>compute_cosine</code> and <code>search_library</code> declare{" "}
+      <code>openWorldHint=true</code> because optional model backends may download or load weights;
+      classical scoring and the core analytical path stay offline.{" "}
+      <code>extract_chromatograms</code> and <code>assess_acquisition_comparability</code> publish
+      domain-specific structured schemas; other tools return text or SDK-generated structured
+      wrappers.
     </p>
 
     {toolsByGroup.map((group) => (
@@ -432,34 +460,44 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
 
   <section id="integration" class="shell scroll-mt-24 pb-16 md:pb-24">
     <p class="eyebrow">03 · MCP integration</p>
-    <h2 class="mt-3 section-heading">What travels over the wire.</h2>
+    <h2 class="mt-3 section-heading">MCP integration details.</h2>
     <ul class="mt-4 max-w-3xl space-y-2 text-small leading-relaxed text-ink-soft">
       <li>
         <span class="font-mono text-ink">Transport:</span> JSON-RPC over stdio. Diagnostics go to
         stderr; stdout carries MCP framing only.
       </li>
       <li>
-        <span class="font-mono text-ink">Annotations:</span> every tool declares{" "}
-        <code>open_world_hint=False</code>. Only <code>release_reference</code> and{" "}
-        <code>cancel_search</code> advertise a state mutation, and both are idempotent.
+        <span class="font-mono text-ink">Annotations:</span> truthful hints per tool.{" "}
+        <code>load_spectrum</code> allocates a reference, <code>search_library</code> creates a job
+        and <code>check_search_status</code> consumes a report, so they are not read-only;{" "}
+        <code>release_reference</code> and <code>cancel_search</code> are destructive and
+        idempotent; <code>compute_cosine</code> and <code>search_library</code> declare{" "}
+        <code>openWorldHint=true</code> for optional model access.
       </li>
       <li>
         <span class="font-mono text-ink">Structured output:</span>
-        <code>extract_chromatograms</code> publishes a domain-specific <code>outputSchema</code>{" "}
-        with <code>schema_version: "1.0"</code> and returns parallel arrays in{" "}
-        <code>structuredContent</code>; the other tools also expose SDK-generated{" "}
-        <code>outputSchema</code>/<code>structuredContent</code> results.
+        <code>extract_chromatograms</code> and <code>assess_acquisition_comparability</code> publish
+        domain-specific <code>outputSchema</code> objects with <code>schema_version: "1.0"</code> in{" "}
+        <code>structuredContent</code>; other tools return text or SDK-generated structured
+        wrappers.
       </li>
       <li>
         <span class="font-mono text-ink">Async work:</span>
-        <code>search_library</code> uses an in-memory job executor, polled with{" "}
-        <code>check_search_status</code>. MSMCP does not implement the MCP Tasks protocol, and
-        in-flight jobs do not survive a restart.
+        <code>search_library</code> dispatches through a job executor polled with{" "}
+        <code>check_search_status</code> and cancelled with <code>cancel_search</code>.{" "}
+        <code>MSMCP_JOB_DB</code> can persist completed, failed and cancelled records across
+        restarts; MCP Tasks remain unimplemented/deferred, and interrupted in-flight work is
+        reported failed rather than resumed.
       </li>
       <li>
-        <span class="font-mono text-ink">Failures:</span> known domain failures (boundary, format,
-        dependency and input errors) return fixed recovery guidance; unexpected failures return a
-        generic tool error, with diagnostics in stderr logs.
+        <span class="font-mono text-ink">Failures:</span> invalid requests, execution failures and
+        unsupported operations return <code>isError: true</code> with{" "}
+        <code>structuredContent.error</code> carrying a stable <code>code</code>,{" "}
+        <code>category</code>, sanitized <code>field_paths</code>, input-free <code>message</code>{" "}
+        and <code>recovery</code>. Unknown arguments are rejected; raw inputs, paths and tracebacks
+        stay out of the response, and the stdio session survives. Scientific negatives such as{" "}
+        <code>VALIDATION REJECTED</code> and <code>insufficient_evidence</code> remain successful
+        results.
       </li>
     </ul>
     <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
@@ -470,6 +508,15 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
       ·{" "}
       <a class="prose-link" href={UPSTREAM_DOCS.architecture} target="_blank" rel="noopener">
         ARCHITECTURE.md
+      </a>{" "}
+      ·{" "}
+      <a
+        class="prose-link"
+        href={UPSTREAM_DOCS.protocolErrorContract}
+        target="_blank"
+        rel="noopener"
+      >
+        error contract
       </a>
       .
     </p>

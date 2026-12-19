@@ -20,6 +20,7 @@ const RAW = `https://raw.githubusercontent.com/janusson/MSMCP/${RELEASE.version}
 const TOOL_FILES = [
   "chem.py",
   "chromatograms.py",
+  "comparability.py",
   "io.py",
   "qc.py",
   "search.py",
@@ -33,10 +34,16 @@ const DOC_FILES = [
   "VALIDATION_SIMILARITY.md",
   "VALIDATION_SIGNIFICANCE.md",
   "ARCHITECTURE.md",
+  "VALIDATION_MATCHING_59.md",
+  "VALIDATION_SIGNED_EMBEDDING_103.md",
+  "VALIDATION_NULL_MODEL_12_51.md",
   "CITATION.cff",
   "LICENSE",
   "docs/chromatograms.md",
   "docs/distribution.md",
+  "docs/evidence-and-interpretation.md",
+  "docs/interop-boundaries.md",
+  "docs/protocol-error-contract.md",
   "docs/sqlite_schema.md",
   "pyproject.toml",
   "server.json",
@@ -248,9 +255,14 @@ async function main() {
     });
     const pypi = await response.json();
     check(
-      `PyPI publishes ${RELEASE.version}`,
-      response.ok && Boolean(pypi.releases?.[RELEASE.version]),
+      `PyPI latest release is ${RELEASE.version}`,
+      response.ok && pypi.info?.version === RELEASE.version,
       `latest: ${pypi.info?.version ?? "unknown"}`,
+    );
+    check(
+      `PyPI listed artifact set includes ${RELEASE.version}`,
+      Boolean(pypi.releases?.[RELEASE.version]),
+      `releases: ${Object.keys(pypi.releases ?? {}).join(", ")}`,
     );
     check(
       `PyPI requires Python ${RELEASE.python}+`,
@@ -263,6 +275,68 @@ async function main() {
     );
   } catch (err) {
     check("PyPI metadata is readable", false, err.message);
+  }
+
+  try {
+    const releaseResponse = await fetch(
+      `https://api.github.com/repos/janusson/MSMCP/releases/tags/${RELEASE.version}`,
+      {
+        signal: AbortSignal.timeout(20_000),
+        headers: {
+          accept: "application/vnd.github+json",
+          "user-agent": "msmcp-site-upstream-check/1.0 (+https://msmcp.dev)",
+        },
+      },
+    );
+    const release = await releaseResponse.json();
+    check(
+      `GitHub Release ${RELEASE.version} is published`,
+      releaseResponse.ok &&
+        release.tag_name === RELEASE.version &&
+        !release.draft &&
+        !release.prerelease,
+      releaseResponse.ok
+        ? `${release.tag_name ?? "?"} draft=${release.draft}`
+        : `HTTP ${releaseResponse.status}`,
+    );
+  } catch (err) {
+    check("GitHub Release metadata is readable", false, err.message);
+  }
+
+  try {
+    const tagResponse = await fetch(
+      `https://api.github.com/repos/janusson/MSMCP/git/ref/tags/${RELEASE.version}`,
+      {
+        signal: AbortSignal.timeout(20_000),
+        headers: {
+          accept: "application/vnd.github+json",
+          "user-agent": "msmcp-site-upstream-check/1.0 (+https://msmcp.dev)",
+        },
+      },
+    );
+    const tag = await tagResponse.json();
+    let target = tag.object?.sha;
+    if (tagResponse.ok && tag.object?.type === "tag") {
+      const annotated = await fetch(
+        `https://api.github.com/repos/janusson/MSMCP/git/tags/${tag.object.sha}`,
+        {
+          signal: AbortSignal.timeout(20_000),
+          headers: {
+            accept: "application/vnd.github+json",
+            "user-agent": "msmcp-site-upstream-check/1.0 (+https://msmcp.dev)",
+          },
+        },
+      );
+      const annotatedTag = await annotated.json();
+      target = annotatedTag.object?.sha;
+    }
+    check(
+      `GitHub tag ${RELEASE.version} points at pinned commit ${RELEASE.commit.slice(0, 7)}`,
+      tagResponse.ok && target === RELEASE.commit,
+      `target: ${target ?? "unknown"}`,
+    );
+  } catch (err) {
+    check("GitHub tag metadata is readable", false, err.message);
   }
 
   const failures = checks.filter((entry) => !entry.pass);

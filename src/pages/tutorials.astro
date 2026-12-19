@@ -1,0 +1,395 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Caution from "../components/Caution.astro";
+import { RELEASE, UPSTREAM_DOCS, VALUES } from "../data/msmcp.mjs";
+
+const title = "Tutorials";
+const description = `Five reproducible MSMCP ${RELEASE.version} tutorials using synthetic data: mass accuracy, isotope and adduct evidence, cosine similarity, library matching and comparability.`;
+
+const outline = [
+  { id: "mass-feature", label: "1 · Accurate-mass feature" },
+  { id: "isotope-adduct", label: "2 · Isotope and adduct evidence" },
+  { id: "spectra", label: "3 · Compare MS/MS spectra" },
+  { id: "ambiguous", label: "4 · Ambiguous library matches" },
+  { id: "evidence-record", label: "5 · Auditable evidence record" },
+  { id: "reproduce", label: "Reproduce the checks" },
+];
+
+const mass = VALUES.massFeature;
+const isotope = VALUES.caffeineIsotope;
+const glucose = VALUES.isotope;
+const sodium = VALUES.sodiumAdduct;
+const doubly = VALUES.doublyChargedAdduct;
+const cosine = VALUES.cosine;
+const ambiguous = VALUES.ambiguous;
+const comparability = VALUES.comparability;
+---
+
+<BaseLayout title={title} description={description} outline={outline}>
+  <section class="shell pt-12 pb-10">
+    <p class="eyebrow">Tutorials</p>
+    <h1 class="mt-3 section-heading">Reproducible tutorials with MSMCP {RELEASE.version}.</h1>
+    <p class="mt-4 page-intro">
+      Each tutorial gives inputs, units, tool calls and expected output for the published release.
+      All example data is synthetic; values are verified against the published wheel by the site
+      example script.
+    </p>
+    <div class="mt-5">
+      <Caution id="synthetic" label="Synthetic data" />
+    </div>
+  </section>
+
+  <section id="mass-feature" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">Tutorial 1 · Accurate mass</p>
+    <h2 class="mt-3 section-heading">
+      Test an accurate-mass feature against a formula and adduct.
+    </h2>
+    <div class="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+      <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
+        <p>
+          <strong class="text-head">Question.</strong> Is an observed precursor m/z 195.0877
+          consistent with caffeine (C8H10N4O2) plus a proton under the Orbitrap tolerance?
+        </p>
+        <p>
+          <strong class="text-head">Required inputs.</strong> The neutral formula, the adduct
+          notation, and the observed precursor m/z in daltons. The Orbitrap class is a declared
+          scenario assumption (±5.0 ppm), not a calibration read from the file.
+        </p>
+        <p>
+          <strong class="text-head">Tools.</strong> <code>annotate_isotopes</code>,{" "}
+          <code>predict_adduct_offset</code>, <code>validate_precursor</code>.
+        </p>
+        <p>
+          <strong class="text-head">Interpretation.</strong> The neutral monoisotopic mass is{" "}
+          {mass.monoisotopic} Da and the [M+H]+ shift is {mass.adductShift} Da, giving{" "}
+          {mass.protonatedMz} m/z. The observed 195.0877 m/z differs by {mass.passError} ppm (
+          {mass.passVerdict}); an observation at 195.09 differs by {mass.rejectError} ppm (
+          {mass.rejectVerdict}). A rejected precursor is returned as a normal result with{" "}
+          <code>isError: false</code>.
+        </p>
+        <p>
+          <strong class="text-head">Limits.</strong> A pass confirms consistency with the proposed
+          formula and adduct under the stated tolerance, not structure. The displayed sum uses
+          rounded values; use unrounded inputs for tighter comparisons.
+        </p>
+      </div>
+      <div class="min-w-0 space-y-3">
+        <pre
+          class="mono-block p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"
+        ><code>{`${mass.isotopeCall}
+${mass.adductCall}
+${mass.passCall}
+${mass.rejectCall}`}</code></pre>
+        <dl class="card grid gap-x-4 gap-y-1 p-4 text-note sm:grid-cols-[11rem_1fr]">
+          <dt class="font-mono text-ink-mute">monoisotopic</dt>
+          <dd class="font-mono text-ink">{mass.monoisotopic} Da</dd>
+          <dt class="font-mono text-ink-mute">[M+H]+ m/z</dt>
+          <dd class="font-mono text-ink">{mass.protonatedMz}</dd>
+          <dt class="font-mono text-ink-mute">195.0877</dt>
+          <dd class="text-ink-soft">
+            {mass.passError} ppm · {mass.passVerdict}
+          </dd>
+          <dt class="font-mono text-ink-mute">195.0900</dt>
+          <dd class="text-ink-soft">
+            {mass.rejectError} ppm · {mass.rejectVerdict}
+          </dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="isotope-adduct" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">Tutorial 2 · Isotopes and adducts</p>
+    <h2 class="mt-3 section-heading">Read an isotope envelope and compare ionisation pathways.</h2>
+    <div class="mt-5 grid gap-5 lg:grid-cols-[1fr_1fr]">
+      <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
+        <p>
+          <strong class="text-head">Question.</strong> What isotope envelope should glucose
+          (C6H12O6) show, and what shifts apply to protonated, sodiated and doubly protonated
+          caffeine?
+        </p>
+        <p>
+          <strong class="text-head">Required inputs.</strong> A formula and{" "}
+          <code>isotopologues</code> depth (1–10); an adduct string from the 14 canonical adducts.
+        </p>
+        <p>
+          <strong class="text-head">Tools.</strong> <code>annotate_isotopes</code>,{" "}
+          <code>predict_adduct_offset</code>.
+        </p>
+        <p>
+          <strong class="text-head">Expected output.</strong> Glucose M is {glucose.monoisotopic} Da
+          with M+1 {glucose.peaks[1].mz} Da ({glucose.peaks[1].abundance}) and M+2{" "}
+          {glucose.peaks[2].mz} Da ({glucose.peaks[2].abundance}). Caffeine M is{" "}
+          {isotope.monoisotopic} Da with M+1 {isotope.peaks[1].mz} Da ({isotope.peaks[1].abundance}
+          ), M+2 {isotope.peaks[2].mz} Da ({isotope.peaks[2].abundance}) and M+3{" "}
+          {isotope.peaks[3].mz} Da ({isotope.peaks[3].abundance}). Shifts are {sodium.shift} Da for
+          [M+Na]+ and {doubly.shift} Da for [M+2H]2+ (charge {doubly.charge}); the doubly charged
+          m/z expression divides the neutral shift by 2.
+        </p>
+        <p>
+          <strong class="text-head">Limits.</strong> Unknown elements or malformed formulas return{" "}
+          <code>INVALID_FORMULA</code>; unsupported adducts return <code>INVALID_ADDUCT</code>. M
+          anchors on the lightest stable isotope (for Fe and Se, not the IUPAC most-abundant
+          isotope), and fine structure is collapsed to nominal centroids. Consistency does not
+          establish structure.
+        </p>
+      </div>
+      <div class="min-w-0 space-y-3">
+        <pre
+          class="mono-block p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"
+        ><code>{`annotate_isotopes(identifier="C6H12O6", isotopologues=3)
+annotate_isotopes(identifier="C8H10N4O2", isotopologues=4)
+predict_adduct_offset(adduct_string="[M+Na]+")
+predict_adduct_offset(adduct_string="[M+2H]2+")`}</code></pre>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Caffeine isotope envelope">
+          <table class="data-table">
+            <caption>{`Caffeine C8H10N4O2 isotope envelope, as printed by MSMCP ${RELEASE.version}`}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Isotopologue</th>
+                <th scope="col">Mass (Da)</th>
+                <th scope="col">Abundance</th>
+              </tr>
+            </thead>
+            <tbody class="font-mono">
+              {isotope.peaks.map((peak) => (
+                <tr>
+                  <td>{peak.label}</td>
+                  <td>{peak.mz}</td>
+                  <td>{peak.abundance}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="spectra" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">Tutorial 3 · MS/MS comparison</p>
+    <h2 class="mt-3 section-heading">Compare two peak lists and read the unmatched peaks.</h2>
+    <div class="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+      <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
+        <p>
+          <strong class="text-head">Question.</strong> How similar are two MS2 peak lists, and which
+          reference peaks are unmatched?
+        </p>
+        <p>
+          <strong class="text-head">Required inputs.</strong> Exactly one source per side: inline{" "}
+          <code>[[m/z, intensity], ...]</code> peaks (at most 100,000 per side) or a server-side
+          reference. With <code>instrument_class="generic"</code>, the matching window is ±0.020 Da.
+        </p>
+        <p>
+          <strong class="text-head">Tool.</strong> <code>compute_cosine</code>.
+        </p>
+        <p>
+          <strong class="text-head">Expected output.</strong> Score {cosine.score}; matched{" "}
+          {cosine.matched}; reference peaks utilised {cosine.referenceUtilised}; window{" "}
+          {cosine.tolerance}. The 500.1 m/z reference peak is unmatched, which is why the score is
+          below 1.0: the score is normalised over all peaks in each spectrum.
+        </p>
+        <p>
+          <strong class="text-head">Limits.</strong> Greedy query-order matching can differ from
+          other one-to-one matching rules when peaks compete; the upstream matching study measures
+          this. The score is a ranking value, not an identification probability or error rate.
+        </p>
+      </div>
+      <div class="min-w-0 space-y-3">
+        <pre
+          class="mono-block p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"
+        ><code>{cosine.call}</code></pre>
+        <div class="card p-4 text-note leading-relaxed text-ink-soft">
+          The two sides are synthetic inline peaks. For a file-derived query, load the spectrum once
+          and pass <code>query_reference</code> instead of pasting peaks into MCP messages.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ambiguous" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">Tutorial 4 · Ambiguous library matches</p>
+    <h2 class="mt-3 section-heading">
+      A ranked list with several plausible candidates is still a shortlist.
+    </h2>
+    <div class="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+      <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
+        <p>
+          <strong class="text-head">Question.</strong> Several library records share the query
+          precursor m/z. How should the ranked list be read?
+        </p>
+        <p>
+          <strong class="text-head">Required inputs.</strong> A loaded query reference and a local
+          library path inside <code>MSMCP_ALLOWED_ROOT</code>. This tutorial uses a synthetic MSP
+          fixture with two isomer-labelled records and one distractor.
+        </p>
+        <p>
+          <strong class="text-head">Tools.</strong> <code>list_spectra</code>,{" "}
+          <code>load_spectrum</code>, <code>search_library</code>, <code>check_search_status</code>,{" "}
+          <code>release_reference</code>.
+        </p>
+        <p>
+          <strong class="text-head">Expected output.</strong> All three records pass the precursor
+          and context gate: {ambiguous.eligibility} They are ranked by classical cosine:{" "}
+          {ambiguous.hits[0].compound} {ambiguous.hits[0].score}, {ambiguous.hits[1].compound}{" "}
+          {ambiguous.hits[1].score}, {ambiguous.hits[2].compound} {ambiguous.hits[2].score}. The top
+          two have the same formula, so the tool reports similarity ranking, not identity.
+        </p>
+        <p>
+          <strong class="text-head">Interpretation and limits.</strong> The result is a candidate
+          shortlist. Isomers and isobars need additional evidence; the report gives no p-values,
+          q-values or FDR, and a high score is not a probability that the assignment is correct. The
+          fixture is synthetic.
+        </p>
+      </div>
+      <div class="min-w-0 space-y-3">
+        <pre
+          class="mono-block p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"
+        ><code>{`list_spectra(file_path="/data/caffeine_spectrum.mgf")
+load_spectrum(file_path="/data/caffeine_spectrum.mgf", spectrum_index=0)
+search_library(
+    database_file="/data/ambiguous_library.msp",
+    spectrum_reference="ptr:spectrum:…",
+    scoring_method="classical",
+    instrument_class="orbitrap",
+)
+check_search_status(job_id="<job ID>")`}</code></pre>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Ambiguous synthetic hits">
+          <table class="data-table">
+            <caption>{`Synthetic ambiguous search, as printed by MSMCP ${RELEASE.version}`}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Compound</th>
+                <th scope="col">Score</th>
+                <th scope="col">Formula</th>
+              </tr>
+            </thead>
+            <tbody class="font-mono">
+              {ambiguous.hits.map((hit) => (
+                <tr>
+                  <td>{hit.rank}</td>
+                  <td class="font-sans text-ink">{hit.compound}</td>
+                  <td>{hit.score}</td>
+                  <td>{hit.formula}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="mt-4 max-w-3xl text-note leading-relaxed text-ink-mute">
+      Fixture: <code>tests/fixtures/ambiguous_library.msp</code> in the site repository (synthetic;
+      SHA-256 <span class="font-mono [overflow-wrap:anywhere]">{ambiguous.librarySha256}</span>).
+      Replace it with your own local library; the site does not ship measured reference spectra.
+    </p>
+  </section>
+
+  <section id="evidence-record" class="shell scroll-mt-24 pb-14 md:pb-20">
+    <p class="eyebrow">Tutorial 5 · Auditable evidence record</p>
+    <h2 class="mt-3 section-heading">
+      Keep the inputs, declared criteria and tool evidence together.
+    </h2>
+    <div class="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+      <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
+        <p>
+          <strong class="text-head">Question.</strong> Are explicit mass and retention-time
+          residuals comparable within declared criteria?
+        </p>
+        <p>
+          <strong class="text-head">Required inputs.</strong> External tolerances, explicit residual
+          lists in ppm/min or paired anchors, and optional declared acquisition profiles. No files
+          are read or silently recalibrated.
+        </p>
+        <p>
+          <strong class="text-head">Tool.</strong> <code>assess_acquisition_comparability</code>{" "}
+          (new in MSMCP {RELEASE.version}), read-only and offline.
+        </p>
+        <p>
+          <strong class="text-head">Expected output.</strong> Status{" "}
+          <code>{comparability.status}</code> with separate mass{" "}
+          <code>{comparability.massStatus}</code> over {comparability.massInterval}, retention time{" "}
+          <code>{comparability.rtStatus}</code> over {comparability.rtInterval}, and acquisition
+          context <code>{comparability.contextStatus}</code>. The result also carries parameters,
+          residual evidence sources, warnings and interpretation limits in{" "}
+          <code>structuredContent</code>.
+        </p>
+        <p>
+          <strong class="text-head">Evidence record.</strong> Keep the package version, arguments,
+          input digests or explicit values, tolerances, warnings and interpretation limits with the
+          result. For file-derived results, retain the <code>provenance</code> block (operation,
+          parameters, backend, source digest and software versions). The site's{" "}
+          <code>scripts/verify-examples.py --json-out</code> writes one JSON receipt format for
+          these examples.
+        </p>
+        <p>
+          <strong class="text-head">Limits.</strong> Observed residual ranges are not confidence
+          intervals and have no coverage probability. Tolerances are declared criteria, not
+          calibrated thresholds. The status is not an identification, confidence score or regulatory
+          verdict; insufficient evidence is reported as an explicit status.
+        </p>
+      </div>
+      <div class="min-w-0 space-y-3">
+        <pre
+          class="mono-block p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"
+        ><code>{comparability.call}</code></pre>
+        <div class="card p-4 text-note leading-relaxed text-ink-soft">
+          <p class="font-mono text-head">Evidence checklist</p>
+          <ul class="mt-2 list-disc space-y-1 pl-4">
+            <li>Package version and exact tool arguments</li>
+            <li>Explicit inputs and units, or fixture SHA-256 digests</li>
+            <li>Declared tolerances and assumptions</li>
+            <li>Returned statuses, warnings and interpretation limits</li>
+            <li>Separation of computational checks from analytical validation</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="reproduce" class="shell scroll-mt-24 pb-16 md:pb-24">
+    <p class="eyebrow">Reproduce</p>
+    <h2 class="mt-3 section-heading">
+      Verify every number on this site against the published wheel.
+    </h2>
+    <p class="mt-4 max-w-3xl text-small leading-relaxed text-ink-soft">
+      The examples specification lives at <code>tests/fixtures/scientific-examples.json</code>; the
+      verifier runs the pinned distribution over real stdio JSON-RPC, checks the fixture SHA-256
+      hashes, asserts the expected values and the structured error contract, and never adjusts
+      expected values to make a check pass. Source inspection and tolerance rules are in the site
+      README.
+    </p>
+    <pre
+      class="mono-block mt-4 max-w-3xl p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+      tabindex="0"
+    ><code>{`python3 scripts/verify-examples.py --json-out /tmp/msmcp-examples-${RELEASE.version}.json`}</code></pre>
+    <div class="mt-6 grid gap-4 md:grid-cols-2">
+      <Caution id="candidates" />
+      <Caution id="significance" label="Not reported" />
+      <Caution id="errors" label="Tool errors" />
+      <Caution id="model-download" label="Optional models" />
+    </div>
+    <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
+      Upstream evidence and limitations:{" "}
+      <a
+        class="prose-link"
+        href={UPSTREAM_DOCS.scientificValidation}
+        target="_blank"
+        rel="noopener"
+      >
+        SCIENTIFIC_VALIDATION.md
+      </a>{" "}
+      ·{" "}
+      <a class="prose-link" href={UPSTREAM_DOCS.evidence} target="_blank" rel="noopener">
+        evidence-and-interpretation
+      </a>
+      .
+    </p>
+  </section>
+</BaseLayout>

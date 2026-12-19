@@ -18,14 +18,14 @@ import {
 } from "../data/msmcp.mjs";
 
 const title = "Get started";
-const description = `Install MSMCP ${RELEASE.version} from PyPI, point it at an allowed data root, and connect it to an MCP host over stdio.`;
+const description = `Install MSMCP ${RELEASE.version}, configure MSMCP_ALLOWED_ROOT and connect an MCP client over stdio.`;
 
 const outline = [
   { id: "install", label: "Install" },
-  { id: "root", label: "Allowed data root" },
+  { id: "root", label: "Data root" },
   { id: "clients", label: "Client configuration" },
   { id: "headless", label: "Headless check" },
-  { id: "alternatives", label: "Alternative installs" },
+  { id: "alternatives", label: "Other installs" },
   { id: "troubleshooting", label: "Troubleshooting" },
 ];
 
@@ -56,6 +56,46 @@ const zedConfig = JSON.stringify(
   null,
   2,
 );
+
+const opencodeConfig = JSON.stringify(
+  {
+    $schema: "https://opencode.ai/config.json",
+    mcp: {
+      servers: {
+        msmcp: {
+          type: "local",
+          command: ["uvx", ...SERVER_ARGS],
+          environment: { MSMCP_ALLOWED_ROOT: EXAMPLE_ROOT },
+          protocol: "legacy",
+        },
+      },
+    },
+  },
+  null,
+  2,
+);
+
+const vscodeConfig = JSON.stringify(
+  {
+    mcpServers: {
+      msmcp: {
+        type: "stdio",
+        command: "uvx",
+        args: SERVER_ARGS,
+        env: { MSMCP_ALLOWED_ROOT: EXAMPLE_ROOT },
+      },
+    },
+  },
+  null,
+  2,
+);
+
+const codexConfig = `[mcp_servers.msmcp]
+command = "uvx"
+args = ${JSON.stringify(SERVER_ARGS)}
+
+[mcp_servers.msmcp.env]
+MSMCP_ALLOWED_ROOT = "${EXAMPLE_ROOT}"`;
 
 const smokeFixtures = `mkdir -p ./ms-data && cd ./ms-data
 curl -LO ${githubRaw("examples/caffeine_spectrum.mgf")}
@@ -124,27 +164,35 @@ Context eligibility: ${VALUES.caffeine.report.eligibility}
 const troubleshooting = [
   [
     "The host reports the server failed to start",
-    "Run the pinned command in a terminal first. A server that starts correctly waits for JSON-RPC input and prints diagnostics to stderr; anything else is a real failure to read.",
+    "Run the pinned command in a terminal first. A server that starts correctly waits for JSON-RPC input and prints diagnostics to stderr; anything else is a real failure to read. Check that uvx is on the PATH the host inherits and that MSMCP_ALLOWED_ROOT is an absolute path.",
   ],
   [
     "uvx: command not found",
     "The host's PATH is not your shell's PATH. Install uv, then either use the absolute path to uvx in the command field or add it to the environment the host inherits.",
   ],
   [
-    "PathEscapeError or InaccessiblePathError",
-    "The requested file resolves outside MSMCP_ALLOWED_ROOT, or it is missing or unreadable. Set the root to a directory that contains both the acquisitions and the libraries, and pass paths inside it.",
+    "PATH_OUT_OF_ROOT or FILE_INACCESSIBLE",
+    "MSMCP returns a structured error with isError=true and structuredContent.error. Choose a path inside MSMCP_ALLOWED_ROOT that exists and is readable; symlinks are resolved before the containment check, and boundary classification runs before format detection. For a well-formed but unknown reference, reload the spectrum with load_spectrum.",
   ],
   [
-    "UnsupportedFormatError",
-    "Vendor-native files and unsupported library suffixes are refused rather than guessed at. Convert the acquisition to mzML or MGF, and give the library an .msp, .mgf, .sqlite or .db suffix.",
+    "UNKNOWN_ARGUMENT or INVALID_ARGUMENT",
+    "Unknown arguments are rejected against the tool's input schema; field_paths names the offending argument without echoing its value. Call tools/list or check the parameter description, fix the argument and retry. Malformed job IDs must be the 32-character lowercase hexadecimal ID returned by search_library; malformed reference strings return REFERENCE_INVALID.",
   ],
   [
-    "MissingDependencyError",
-    "The optional decoder for that file is not installed: imzML needs the imaging extra, and MS-Numpress arrays need the numpress extra (pynumpress 0.1.5). The core mzML/MGF install reads neither; the error text names the extra to install.",
+    "INVALID_ADDUCT, INVALID_FORMULA or INVALID_PEAK",
+    "Use one of the 14 canonical adducts, a supported formula with tabulated isotope data, or inline peaks as [[m/z, intensity], ...] with exactly two finite numbers per peak, m/z > 0 and intensity >= 0 (at most 100,000 inline peaks per side). These are invalid requests, so isError=true; a precursor outside tolerance by contrast is a successful VALIDATION REJECTED result.",
+  ],
+  [
+    "UNSUPPORTED_FORMAT or MISSING_DEPENDENCY",
+    "Vendor-native files and unsupported library suffixes are refused with conversion guidance. The optional decoder for imzML needs the imaging extra, and MS-Numpress arrays need the numpress extra (pynumpress 0.1.5); the error's recovery text names the extra to install. A missing checkpoint for dreams or lsm-ms2 is reported as BACKEND_UNAVAILABLE with the expected environment variable.",
   ],
   [
     "A search job is reported as failed after a restart",
-    "Job state lives in the server process. A restarted server has lost the job and must be given a fresh search_library call.",
+    "By default job state lives in the server process, so a restarted server reports a well-formed unknown job ID as a successful Failed (not found) result; re-dispatch with search_library. Setting MSMCP_JOB_DB to a local SQLite path persists completed, failed and cancelled records across restarts (use one server process per DB path). Interrupted in-flight work is reported failed and never resumed.",
+  ],
+  [
+    "The stdio session seems stuck or corrupt",
+    "MSMCP writes only JSON-RPC to stdout and diagnostics to stderr. A tool error returns isError=true with structuredContent.error and the session remains usable; retry after correcting the argument or path rather than restarting the host.",
   ],
 ];
 ---
@@ -152,20 +200,18 @@ const troubleshooting = [
 <BaseLayout title={title} description={description} outline={outline}>
   <section id="install" class="shell pt-12 pb-10">
     <p class="eyebrow">Get started</p>
-    <h1 class="mt-3 section-heading">Install the pinned release and connect your host.</h1>
+    <h1 class="mt-3 section-heading">Install MSMCP and connect an MCP client.</h1>
     <p class="mt-4 page-intro">
-      One recommended path: run the published {RELEASE.version} distribution with uvx in an isolated
-      environment, point it at a single data root, then add the same command to your MCP host.
-      Alternatives follow, including a source checkout for the optional extras.
+      Run the published {RELEASE.version} package with uvx, set MSMCP_ALLOWED_ROOT to your data
+      directory, then add the same command to your MCP client.
     </p>
 
     <div class="mt-7 grid gap-5 lg:grid-cols-2">
       <div class="card min-w-0 p-5">
-        <h2 class="font-mono text-base font-semibold text-head">1 · Run the pinned server</h2>
+        <h2 class="font-mono text-base font-semibold text-head">1 · Install and run</h2>
         <p class="mt-2 text-small leading-relaxed text-ink-soft">
-          MSMCP {RELEASE.version} requires Python {RELEASE.python} or later. The command below pins
-          the distribution, and uv resolves it into an isolated environment — nothing is installed
-          into your system Python, and no source checkout is needed for core mzML/MGF work.
+          MSMCP {RELEASE.version} requires Python {RELEASE.python} or later. uvx runs the pinned
+          package in an isolated environment without installing into your system Python.
         </p>
         <div class="terminal mt-3">
           <div class="terminal-bar">
@@ -192,18 +238,16 @@ const troubleshooting = [
       <div class="card min-w-0 p-5">
         <h2 class="font-mono text-base font-semibold text-head">2 · Health check</h2>
         <p class="mt-2 text-small leading-relaxed text-ink-soft">
-          Started from a terminal the server waits on stdin for JSON-RPC messages — that is the
-          stdio transport working, not a hang. The real health check is a tool call from the host:
-          ask the assistant to run ping.
+          From a terminal the server waits on stdin for JSON-RPC messages. From an MCP client, call{" "}
+          <code>ping</code> to confirm the server responds.
         </p>
         <pre
           class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
           tabindex="0"
         ><code>ping()</code></pre>
         <p class="mt-3 text-small leading-relaxed text-ink-soft">
-          A healthy server answers with status ok and a message. The imaging-distribution fields
-          describe installed metadata only; null is normal for a core install and does not mean the
-          imzML backend works or is missing.
+          A healthy server returns status <code>ok</code>. The imaging fields report installed
+          distribution metadata only; <code>null</code> is normal for a core install.
         </p>
       </div>
     </div>
@@ -211,19 +255,17 @@ const troubleshooting = [
 
   <section id="root" class="shell scroll-mt-24 pb-14 md:pb-16">
     <p class="eyebrow">Data boundary</p>
-    <h2 class="mt-3 section-heading">
-      Point MSMCP_ALLOWED_ROOT at your data, not at your home directory.
-    </h2>
+    <h2 class="mt-3 section-heading">Set MSMCP_ALLOWED_ROOT to your data directory.</h2>
     <div class="mt-4 max-w-3xl space-y-3 text-small leading-relaxed text-ink-soft">
       <p>
-        Every file-reading tool — summaries, spectrum loads, QC, chromatograms, a search query and
-        the library path itself — is confined to one directory subtree. That subtree should contain
-        the acquisitions you want to inspect and the libraries you want to search, and nothing else.
+        Every file-reading tool is confined to one directory tree, including spectrum loads, QC,
+        chromatograms, search queries and library files. Point it at a directory containing only the
+        data and libraries you want MSMCP to read.
       </p>
       <p>
-        Set it as an absolute path in the host's environment block, not in a shell profile the host
-        may never read. If it is unset, the root defaults to the server process's working directory,
-        which is usually the host's directory rather than your data.
+        Set an absolute path in the client's <code>env</code> block. If unset, the root defaults to
+        the server process working directory, which is usually the client's working directory rather
+        than your data directory.
       </p>
     </div>
     <pre
@@ -237,27 +279,74 @@ const troubleshooting = [
 
   <section id="clients" class="shell scroll-mt-24 pb-14 md:pb-20">
     <p class="eyebrow">Client configuration</p>
-    <h2 class="mt-3 section-heading">Two verified schemas, one command.</h2>
+    <h2 class="mt-3 section-heading">Client configuration.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
-      Both configurations use the same pinned command as the quickstart and set the same environment
-      variable. Replace the placeholder root with an absolute path of your own; do not copy it
-      literally. The server is a child process of the host, so there is no port, URL or API key.
+      Each configuration launches the same pinned command over stdio and sets the same data root.
+      Replace the placeholder with an absolute path on your machine. No port, URL or API key is
+      needed.
     </p>
+    <div class="callout mt-5 max-w-3xl">
+      <span class="callout-label">Qualification boundary</span>
+      <p class="text-small leading-relaxed text-ink">
+        The JSON snippets for Claude Desktop, Zed, VS Code/Copilot and OpenCode are parsed by the
+        site tests; the Codex TOML structure follows OpenAI's documentation. MSMCP's stdio session
+        was tested directly; these desktop and IDE clients were not launched in qualification.
+      </p>
+    </div>
 
     <div class="mt-7 grid gap-5 xl:grid-cols-2">
       <div class="card min-w-0 p-5">
         <h3 class="text-note font-semibold uppercase tracking-[0.14em] text-ink-mute">
-          Standard mcpServers schema (Claude Desktop and others)
+          Standard mcpServers JSON (Claude Desktop; portable Copilot/VS Code shape)
         </h3>
         <pre
           class="mono-block mt-3 p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
           tabindex="0"
         ><code>{claudeConfig}</code></pre>
         <p class="mt-3 text-note leading-relaxed text-ink-soft">
-          Hosts that read a JSON file with an <code>mcpServers</code> object take this shape. Keep{" "}
-          <code>uvx</code> on the PATH that host inherits, or give the absolute path as{" "}
-          <code>command</code>. Put environment variables in the server's <code>env</code> block so
-          they belong to that process rather than to your shell.
+          Claude Desktop uses this{" "}
+          <a
+            class="prose-link"
+            href="https://modelcontextprotocol.io/quickstart/user"
+            target="_blank"
+            rel="noopener"
+          >
+            <code>mcpServers</code> format
+          </a>
+          . Claude Code accepts the same shape in <code>.mcp.json</code> or via{" "}
+          <a
+            class="prose-link"
+            href="https://code.claude.com/docs/en/mcp"
+            target="_blank"
+            rel="noopener"
+          >
+            <code>claude mcp add</code>
+          </a>
+          . Keep <code>uvx</code> on the PATH the client inherits, or use its absolute path.
+        </p>
+      </div>
+
+      <div class="card min-w-0 p-5">
+        <h3 class="text-note font-semibold uppercase tracking-[0.14em] text-ink-mute">
+          VS Code / Copilot portable mcpServers JSON
+        </h3>
+        <pre
+          class="mono-block mt-3 p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"
+        ><code>{vscodeConfig}</code></pre>
+        <p class="mt-3 text-note leading-relaxed text-ink-soft">
+          The{" "}
+          <a
+            class="prose-link"
+            href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration"
+            target="_blank"
+            rel="noopener"
+          >
+            VS Code configuration reference
+          </a>{" "}
+          uses a portable <code>mcpServers</code> object in workspace-root <code>.mcp.json</code> or{" "}
+          <code>~/.copilot/mcp-config.json</code>, with <code>type: "stdio"</code>. The older
+          editor-managed <code>.vscode/mcp.json</code> format uses <code>servers</code> instead.
         </p>
       </div>
 
@@ -270,34 +359,72 @@ const troubleshooting = [
           tabindex="0"
         ><code>{zedConfig}</code></pre>
         <p class="mt-3 text-note leading-relaxed text-ink-soft">
-          Zed's current schema uses <code>command</code>, <code>args</code> and <code>env</code>;
-          the older nested object form is migrated by Zed on load. The upstream repository also
-          ships a checkout-based <code>uv run msmcp</code> configuration for its own development
-          environment.
+          Zed uses <code>command</code>, <code>args</code> and <code>env</code> under{" "}
+          <code>context_servers</code>.
+        </p>
+      </div>
+
+      <div class="card min-w-0 p-5">
+        <h3 class="text-note font-semibold uppercase tracking-[0.14em] text-ink-mute">
+          OpenCode V2 (opencode.jsonc)
+        </h3>
+        <pre
+          class="mono-block mt-3 p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"
+        ><code>{opencodeConfig}</code></pre>
+        <p class="mt-3 text-note leading-relaxed text-ink-soft">
+          OpenCode V2 uses{" "}
+          <a
+            class="prose-link"
+            href="https://opencode.ai/docs/mcp-servers/"
+            target="_blank"
+            rel="noopener"
+          >
+            <code>mcp.servers</code>
+          </a>{" "}
+          with <code>type: "local"</code> and a command array. <code>protocol: "legacy"</code> skips
+          the extra 2026-07-28 discovery probe for a server that speaks the classic{" "}
+          <code>initialize</code> handshake.
+        </p>
+      </div>
+
+      <div class="card min-w-0 p-5 xl:col-span-2">
+        <h3 class="text-note font-semibold uppercase tracking-[0.14em] text-ink-mute">
+          Codex (~/.codex/config.toml or .codex/config.toml)
+        </h3>
+        <pre
+          class="mono-block mt-3 p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabindex="0"
+        ><code>{codexConfig}</code></pre>
+        <p class="mt-3 text-note leading-relaxed text-ink-soft">
+          Codex configures local stdio servers under{" "}
+          <a
+            class="prose-link"
+            href="https://developers.openai.com/codex/mcp/"
+            target="_blank"
+            rel="noopener"
+          >
+            <code>[mcp_servers.&lt;name&gt;]</code>
+          </a>{" "}
+          with <code>command</code>, <code>args</code> and <code>env</code>.
         </p>
       </div>
     </div>
 
     <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
-      For a host not listed here, use its own stdio-server documentation and supply the same
-      command, arguments and environment. Do not expose MSMCP through a network transport: it is
-      designed as a local child process and has no authentication layer of its own.
+      For other clients, use their stdio MCP configuration with the same command, arguments and
+      environment. MSMCP is designed as a local stdio server and has no authentication layer.
     </p>
   </section>
 
   <section id="headless" class="shell scroll-mt-24 pb-14 md:pb-20">
     <p class="eyebrow">Verification without a host</p>
-    <h2 class="mt-3 section-heading">
-      The server does not need a desktop host to prove it starts.
-    </h2>
+    <h2 class="mt-3 section-heading">Run a headless stdio check.</h2>
     <p class="mt-4 max-w-3xl leading-relaxed text-ink-soft">
-      Everything above assumes a desktop MCP host. In a headless environment — a CI container, a
-      remote shell, a server with no desktop — the same pinned wheel can be driven by a minimal
-      stdio client, and that is what proves <code>initialize</code>, <code>tools/list</code>,{" "}
-      <code>load_spectrum</code>, <code>search_library</code> and polling work end to end. The
-      published wheel exposes only the <code>msmcp</code> stdio entry point, so the client below is
-      the documented headless fallback: it was run against the published wheel to capture the output
-      quoted here, on macOS 27.3 arm64 with uv 0.13.12 (uv-managed Python 3.13.18).
+      To verify the installed package without an MCP client, use a minimal stdio client that
+      initialises the server, lists tools, loads a spectrum, searches a library and polls the job.
+      The output below was captured from the published wheel on macOS 27.3 arm64 with uv 0.13.12
+      (Python 3.13.18).
     </p>
 
     <div class="mt-7 grid gap-5 lg:grid-cols-2">
@@ -310,8 +437,7 @@ const troubleshooting = [
           tabindex="0"
         ><code>{smokeFixtures}</code></pre>
         <p class="mt-3 text-note leading-relaxed text-ink-soft">
-          Both digests must match the two on the worked example; a mismatch means you are not
-          holding the pinned bytes.
+          Both digests must match the worked example.
         </p>
       </div>
       <div class="card min-w-0 p-5">
@@ -331,26 +457,24 @@ const troubleshooting = [
 
     <h3 class="mt-8 text-lead font-semibold text-head">The client</h3>
     <p class="mt-2 max-w-3xl text-small leading-relaxed text-ink-soft">
-      Save this as <code>smoke.py</code> beside <code>ms-data</code>. It uses only the standard
-      library, so it needs no SDK: the five calls it makes are the whole protocol surface this check
-      depends on.
+      Save this as <code>smoke.py</code> beside <code>ms-data</code>. It uses only the Python
+      standard library.
     </p>
     <pre
       class="mono-block mt-3 p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
       tabindex="0"
     ><code>{smokeClient}</code></pre>
 
-    <h3 class="mt-8 text-lead font-semibold text-head">What it printed</h3>
+    <h3 class="mt-8 text-lead font-semibold text-head">Output</h3>
     <pre
       class="mono-block mt-3 p-4 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
       tabindex="0"
     ><code>{smokeOutput}</code></pre>
     <p class="mt-2 max-w-3xl text-note leading-relaxed text-ink-soft">
-      References and job IDs are random per run and are shortened here. The ranked row and the
-      context-gate line are verbatim.
+      References and job IDs are random per run. The ranked row and context-gate line are verbatim.
     </p>
 
-    <h3 class="mt-8 text-lead font-semibold text-head">When it does not work</h3>
+    <h3 class="mt-8 text-lead font-semibold text-head">Troubleshooting the check</h3>
     <div
       class="table-scroll mt-3"
       tabindex="0"
@@ -413,24 +537,24 @@ const troubleshooting = [
       <Caution id="synthetic" label="Synthetic fixture" />
     </div>
     <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
-      This path verifies the server process and the protocol; it does not verify any GUI host's
-      configuration. The values it prints are the synthetic caffeine fixtures from the{" "}
+      This checks the server process and protocol, not a GUI client configuration. The output uses
+      the synthetic caffeine fixture from the{" "}
       <a class="prose-link" href="/workflows/#worked-example">
         worked example
       </a>
-      , so read that page before treating the top hit as a result.
+      .
     </p>
   </section>
 
   <section id="alternatives" class="shell scroll-mt-24 pb-14 md:pb-20">
-    <p class="eyebrow">Alternatives</p>
-    <h2 class="mt-3 section-heading">When you need an extra, or a persistent environment.</h2>
+    <p class="eyebrow">Other installs</p>
+    <h2 class="mt-3 section-heading">Persistent installs and optional extras.</h2>
 
     <div class="grid gap-5 lg:grid-cols-2">
       <div class="card min-w-0 p-5">
         <h3 class="font-mono text-base font-semibold text-head">Persistent tool environment</h3>
         <p class="mt-2 text-small leading-relaxed text-ink-soft">
-          Installing the tool once avoids resolving it on every launch. The version is still pinned.
+          Install once to avoid resolving the package on every launch. The version is pinned.
         </p>
         <pre
           class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
@@ -448,8 +572,8 @@ const troubleshooting = [
       <div class="card min-w-0 p-5">
         <h3 class="font-mono text-base font-semibold text-head">Optional extras</h3>
         <p class="mt-2 text-small leading-relaxed text-ink-soft">
-          The core install reads mzML and MGF. Everything else is opt-in, and each extra fails
-          closed when it is absent rather than silently degrading.
+          The core install reads mzML and MGF. Optional extras add support for other formats,
+          chemistry or embedding models; each returns an error when its dependency is missing.
         </p>
         <dl class="mt-3 space-y-2.5 text-note leading-relaxed text-ink-soft">
           <div>
@@ -471,8 +595,10 @@ const troubleshooting = [
             <dt class="font-mono text-ink">msmcp[ml]</dt>
             <dd>
               PyTorch for embedding similarity. DreaMS must be installed separately from source and
-              downloads its pre-trained checkpoint on first use; LSM-MS2 loads only a checkpoint
-              path you supply. Neither is used by the core analytical tools.
+              downloads weights on first use unless MSMCP_DREAMS_CKPT names a pre-provisioned local
+              checkpoint; LSM-MS2 loads only the checkpoint path you supply. Neither is used by the
+              core analytical tools, and compute_cosine/search_library declare openWorldHint=true
+              for this optional path.
             </dd>
           </div>
           <div>
@@ -487,8 +613,9 @@ const troubleshooting = [
       </div>
     </div>
 
-    <div class="mt-6">
+    <div class="mt-6 grid gap-4 md:grid-cols-2">
       <Caution id="model-download" label="Optional models" />
+      <Caution id="errors" label="Tool errors" />
     </div>
 
     <details class="disclosure mt-5">
@@ -496,9 +623,8 @@ const troubleshooting = [
       <div class="disclosure-body">
         <p class="text-small leading-relaxed text-ink-soft">
           The core server needs no network access at runtime. On a connected machine with the same
-          Python 3.13 OS and architecture, build the wheelhouse from a source checkout at tag{" "}
-          {RELEASE.version}; transfer the resulting directory to the offline host and install it
-          with no index access.
+          Python 3.13 OS and architecture, build a wheelhouse from the {RELEASE.version} source
+          checkout, transfer it to the offline host and install with <code>--no-index</code>.
         </p>
         <pre
           class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
@@ -528,17 +654,14 @@ MSMCP_ALLOWED_ROOT=/data /opt/msmcp-venv/bin/msmcp`}</code></pre>
       <summary>Source checkout, for the extras or to read the code</summary>
       <div class="disclosure-body">
         <p class="text-small leading-relaxed text-ink-soft">
-          Upstream develops and tests from a checkout. Clone the repository at the release tag, sync
-          the locked environment, and add the extra you need:
+          To install from source or use extras, clone the release tag and sync the environment:
         </p>
         <pre
           class="mono-block mt-3 p-3 text-note whitespace-pre-wrap [overflow-wrap:anywhere]"
           tabindex="0"
         ><code>{`${SOURCE_SYNC_COMMAND} --extra dev`}</code></pre>
         <p class="mt-2 text-note leading-relaxed text-ink-mute">
-          Upstream develops and tests from a checkout, and its optional imaging tests run only with
-          that extra installed; without it they skip. A source install is not required to use the
-          server.
+          A source checkout is only needed for extras or development.
         </p>
       </div>
     </details>
@@ -546,7 +669,7 @@ MSMCP_ALLOWED_ROOT=/data /opt/msmcp-venv/bin/msmcp`}</code></pre>
 
   <section id="troubleshooting" class="shell scroll-mt-24 pb-16 md:pb-24">
     <p class="eyebrow">Troubleshooting</p>
-    <h2 class="mt-3 section-heading">What each failure message means.</h2>
+    <h2 class="mt-3 section-heading">Common failures and fixes.</h2>
 
     <dl class="mt-7 space-y-4">
       {troubleshooting.map(([problem, meaning]) => (
@@ -558,8 +681,7 @@ MSMCP_ALLOWED_ROOT=/data /opt/msmcp-venv/bin/msmcp`}</code></pre>
     </dl>
 
     <p class="mt-6 max-w-3xl text-small leading-relaxed text-ink-soft">
-      When a message here does not cover your case, the upstream distribution, issue tracker and
-      configuration reference are the authority:{" "}
+      For other errors, check the upstream distribution or issue tracker:{" "}
       <a class="prose-link" href={PYPI_RELEASE_URL} target="_blank" rel="noopener">
         PyPI {RELEASE.version}
       </a>{" "}
