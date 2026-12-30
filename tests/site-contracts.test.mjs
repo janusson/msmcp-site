@@ -639,6 +639,16 @@ describe("repository configuration", () => {
     assert.equal(lock.packages[""].devDependencies.typescript, pkg.devDependencies.typescript);
   });
 
+  it("keeps the audited svgo CSS-parser overrides installed", () => {
+    const pkg = JSON.parse(readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
+    const lock = JSON.parse(readFileSync(path.join(REPO_ROOT, "package-lock.json"), "utf8"));
+    assert.deepEqual(pkg.overrides, { "css-select": "7.0.0", "css-what": "8.1.0" });
+    assert.ok(lock.packages["node_modules/css-select"]?.version.startsWith("7."));
+    assert.ok(lock.packages["node_modules/css-what"]?.version === "8.1.0");
+    const domutils = lock.packages["node_modules/domutils"];
+    if (domutils) assert.ok(!domutils.version.startsWith("3."));
+  });
+
   it("pins the Node version CI uses in both places", () => {
     const nodeVersion = readFileSync(path.join(REPO_ROOT, ".node-version"), "utf8").trim();
     const workflow = readFileSync(path.join(REPO_ROOT, ".github/workflows/pages.yml"), "utf8");
