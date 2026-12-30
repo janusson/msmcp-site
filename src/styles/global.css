@@ -631,3 +631,28 @@
     }
   }
 }
+
+/* Print palette overrides, deliberately unlayered so they win over the theme
+   and utility layers. A browser printing while the OS prefers dark mode would
+   otherwise keep the dark-theme light text and headings on white paper. */
+@media print {
+  :root {
+    --color-canvas: #ffffff;
+    --color-panel: #ffffff;
+    --color-panel-soft: #f4f4f4;
+    --color-line: #cccccc;
+    --color-line-soft: #dddddd;
+    --color-ink: #000000;
+    --color-ink-soft: #1f1f1f;
+    --color-ink-mute: #333333;
+    --color-head: #000000;
+    --color-accent: #0b4f5c;
+    --color-accent-ink: #0b4f5c;
+    --color-accent-soft: #e6eef0;
+    --color-mono-bg: #ffffff;
+    --color-mono-ink: #111111;
+    --color-mono-mute: #333333;
+    --color-mono-accent: #0b4f5c;
+    --color-btn-text: #ffffff;
+  }
+}
