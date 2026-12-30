@@ -233,12 +233,14 @@ const cosine = VALUES.cosine;
 
     <p class="mt-5 max-w-3xl text-small leading-relaxed text-ink-soft">
       Embedding scorers (<code>dreams</code>, <code>lsm-ms2</code>) compare whole-spectrum vectors
-      and require model weights; if a model is unavailable the tool returns an error. Library search
-      requires finite scores in [0, 1], so a negative learned cosine fails the job under the current
-      contract. A DreaMS benchmark on a pinned MassBank slice found 16.19% negative query–reference
-      pairs; a signed-score policy remains an owner decision. Embedding similarity has no
-      independent reference validation in this release. Set <code>MSMCP_DREAMS_CKPT</code> or{" "}
-      <code>MSMCP_LSM_MS2_CKPT</code> for offline inference with local checkpoints.
+      and require model weights; if a model is unavailable the tool returns an error. They report a
+      whole-spectrum cosine and no peak-match counts; because learned embeddings can produce
+      negative cosines, the raw value may be signed. Library search requires finite scores in [0,
+      1], so a negative learned cosine fails the job under the current contract. A DreaMS benchmark
+      on a pinned MassBank slice found 16.19% negative query–reference pairs; a signed-score policy
+      remains an owner decision. Embedding similarity has no independent reference validation in
+      this release. Set <code>MSMCP_DREAMS_CKPT</code> or <code>MSMCP_LSM_MS2_CKPT</code> for
+      offline inference with local checkpoints.
     </p>
     <div class="mt-5 grid gap-4 md:grid-cols-2">
       <Caution id="model-download" label="Optional models" />

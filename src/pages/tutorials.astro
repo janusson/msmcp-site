@@ -174,8 +174,8 @@ predict_adduct_offset(adduct_string="[M+2H]2+")`}</code></pre>
     <div class="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
       <div class="min-w-0 space-y-4 text-small leading-relaxed text-ink-soft">
         <p>
-          <strong class="text-head">Question.</strong> How similar are two MS2 peak lists, and which
-          reference peaks are unmatched?
+          <strong class="text-head">Question.</strong> How similar are two MS2 peak lists, and how
+          much of the reference spectrum is utilised?
         </p>
         <p>
           <strong class="text-head">Required inputs.</strong> Exactly one source per side: inline{" "}
@@ -188,13 +188,16 @@ predict_adduct_offset(adduct_string="[M+2H]2+")`}</code></pre>
         <p>
           <strong class="text-head">Expected output.</strong> Score {cosine.score}; matched{" "}
           {cosine.matched}; reference peaks utilised {cosine.referenceUtilised}; window{" "}
-          {cosine.tolerance}. The 500.1 m/z reference peak is unmatched, which is why the score is
-          below 1.0: the score is normalised over all peaks in each spectrum.
+          {cosine.tolerance}. The 500.1 m/z reference peak is outside the matching window of every
+          query peak, so only three of four reference peaks are utilised. The score is normalised
+          over all peaks in each spectrum.
         </p>
         <p>
-          <strong class="text-head">Limits.</strong> Greedy query-order matching can differ from
-          other one-to-one matching rules when peaks compete; the upstream matching study measures
-          this. The score is a ranking value, not an identification probability or error rate.
+          <strong class="text-head">Limits.</strong> The unmatched-peak list is query-side only; the
+          reference side is reported as a count and percentage. Greedy query-order matching can
+          differ from other one-to-one matching rules when peaks compete; the upstream matching
+          study measures this. The score is a ranking value, not an identification probability or
+          error rate.
         </p>
       </div>
       <div class="min-w-0 space-y-3">
@@ -307,8 +310,8 @@ check_search_status(job_id="<job ID>")`}</code></pre>
           are read or silently recalibrated.
         </p>
         <p>
-          <strong class="text-head">Tool.</strong> <code>assess_acquisition_comparability</code>{" "}
-          (new in MSMCP {RELEASE.version}), read-only and offline.
+          <strong class="text-head">Tool.</strong> <code>assess_acquisition_comparability</code>,
+          read-only and offline.
         </p>
         <p>
           <strong class="text-head">Expected output.</strong> Status{" "}

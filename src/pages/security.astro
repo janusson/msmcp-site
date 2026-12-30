@@ -37,8 +37,8 @@ const limitations = [
     "The core server and classical scoring make no network calls. DreaMS runs real inference when installed separately from source and downloads weights on first use unless MSMCP_DREAMS_CKPT points at a pre-provisioned local checkpoint; LSM-MS2 loads only a checkpoint path you supply (MSMCP_LSM_MS2_CKPT). compute_cosine and search_library declare openWorldHint=true for this optional path. Neither backend is required for the offline core.",
   ],
   [
-    "Large imaging acquisitions are bounded elsewhere",
-    "The optional imaging backend materialises one placeholder per pixel, so very large images are limited by that library's behaviour rather than by MSMCP.",
+    "Large imaging acquisitions are bounded",
+    "The optional imaging backend materialises one placeholder per pixel. MSMCP enforces MSMCP_MAX_IMZML_PIXELS (default 262,144) before any spectrum is yielded; above that ceiling, memory and time are governed by the imaging library.",
   ],
   [
     "Provenance digests have a budget",

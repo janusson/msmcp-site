@@ -735,6 +735,22 @@ describe("repository configuration", () => {
     assert.doesNotMatch(source, /1\.1\.0/);
   });
 
+  it("keeps release-coupled page prose derived from the data module", () => {
+    for (const file of ["validation.astro", "tutorials.astro"]) {
+      const source = readFileSync(path.join(REPO_ROOT, "src/pages", file), "utf8");
+      assert.doesNotMatch(
+        source,
+        /1\.1\.0/,
+        `${file} hard-codes the pinned release instead of deriving it`,
+      );
+    }
+  });
+
+  it("polls both queued and running states in the headless smoke client", () => {
+    const source = readFileSync(path.join(REPO_ROOT, "src/pages/get-started.astro"), "utf8");
+    assert.match(source, /"Pending" not in report and "Running" not in report/);
+  });
+
   it("does not ship a hand-maintained sitemap alongside the generated one", () => {
     assert.equal(
       spawnSync("test", ["-f", path.join(REPO_ROOT, "public/sitemap.xml")]).status,

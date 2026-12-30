@@ -10,11 +10,12 @@ import {
   ROUTES,
   SERVER_COMMAND,
   TOOL_COUNT,
+  UV_URL,
   VALIDATION_CAPABILITIES,
 } from "../data/msmcp.mjs";
 
 const title = "MSMCP — MCP server for mass spectrometry data";
-const description = `MSMCP ${RELEASE.version} is an open-source local MCP server for mass spectrometry data: mzML, MGF and imzML files, analytical calculations, spectral library search and JSON-RPC over stdio.`;
+const description = `MSMCP ${RELEASE.version} is an open-source local MCP server for mass spectrometry data: mzML and MGF files (imzML with an optional extra), analytical calculations, spectral library search and JSON-RPC over stdio.`;
 
 const taskLinks = [
   {
@@ -105,8 +106,9 @@ const outline = [
 
         <p class="mt-5 max-w-2xl text-lead leading-relaxed text-ink">
           MSMCP is a local Model Context Protocol (MCP) server for mass spectrometry data. It reads
-          mzML, MGF and imzML files and provides {TOOL_COUNT} tools for file inspection, chemistry
-          calculations, spectral comparison, QC, chromatograms and local library search.
+          mzML and MGF files (imzML with an optional extra) and provides {TOOL_COUNT} tools for file
+          inspection, chemistry calculations, spectral comparison, QC, chromatograms and local
+          library search.
         </p>
 
         <p class="mt-4 max-w-2xl leading-relaxed text-ink-soft">
@@ -136,8 +138,12 @@ const outline = [
         <div class="card p-4">
           <p class="eyebrow">Pinned release</p>
           <p class="mt-2 text-small leading-relaxed text-ink-soft">
-            MSMCP {RELEASE.version} requires Python {RELEASE.python} or later. The same pinned
-            command is used in the quickstart and client configurations.
+            MSMCP {RELEASE.version} requires{" "}
+            <a class="prose-link" href={UV_URL} target="_blank" rel="noopener">
+              uv
+            </a>{" "}
+            and Python {RELEASE.python} or later. The same pinned command is used in the quickstart
+            and client configurations.
           </p>
           <div class="terminal mt-3">
             <div class="terminal-bar">

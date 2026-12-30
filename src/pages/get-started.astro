@@ -100,7 +100,7 @@ MSMCP_ALLOWED_ROOT = "${EXAMPLE_ROOT}"`;
 const smokeFixtures = `mkdir -p ./ms-data && cd ./ms-data
 curl -LO ${githubRaw("examples/caffeine_spectrum.mgf")}
 curl -LO ${githubRaw("examples/caffeine_library.msp")}
-shasum -a 256 caffeine_spectrum.mgf caffeine_library.msp`;
+shasum -a 256 caffeine_spectrum.mgf caffeine_library.msp  # macOS; use sha256sum on Linux`;
 
 const smokeClient = `#!/usr/bin/env python3
 import json, os, re, subprocess, sys, time
@@ -146,7 +146,7 @@ print("search_library:", job_id)
 
 while True:
     report = call("check_search_status", job_id=job_id)
-    if "Running" not in report:
+    if "Pending" not in report and "Running" not in report:
         break
     time.sleep(0.2)
 print(report)`;
@@ -172,11 +172,11 @@ const troubleshooting = [
   ],
   [
     "PATH_OUT_OF_ROOT or FILE_INACCESSIBLE",
-    "MSMCP returns a structured error with isError=true and structuredContent.error. Choose a path inside MSMCP_ALLOWED_ROOT that exists and is readable; symlinks are resolved before the containment check, and boundary classification runs before format detection. For a well-formed but unknown reference, reload the spectrum with load_spectrum.",
+    "MSMCP returns a structured error with isError=true and structuredContent.error. Choose a path inside MSMCP_ALLOWED_ROOT that exists and is readable; symlinks are resolved before the containment check, and boundary classification runs before format detection.",
   ],
   [
-    "UNKNOWN_ARGUMENT or INVALID_ARGUMENT",
-    "Unknown arguments are rejected against the tool's input schema; field_paths names the offending argument without echoing its value. Call tools/list or check the parameter description, fix the argument and retry. Malformed job IDs must be the 32-character lowercase hexadecimal ID returned by search_library; malformed reference strings return REFERENCE_INVALID.",
+    "UNKNOWN_ARGUMENT, INVALID_ARGUMENT or REFERENCE_INVALID",
+    "Unknown arguments are rejected against the tool's input schema; field_paths names the offending argument without echoing its value. Call tools/list or check the parameter description, fix the argument and retry. Malformed job IDs must be the 32-character lowercase hexadecimal ID returned by search_library and return INVALID_ARGUMENT. Reference tools reject a malformed handle as INVALID_ARGUMENT or REFERENCE_INVALID; a well-formed handle not held by this server returns REFERENCE_INVALID (reload with load_spectrum), while release_reference reports any unknown or malformed handle as already gone.",
   ],
   [
     "INVALID_ADDUCT, INVALID_FORMULA or INVALID_PEAK",
@@ -289,7 +289,7 @@ const troubleshooting = [
       <span class="callout-label">Qualification boundary</span>
       <p class="text-small leading-relaxed text-ink">
         The JSON snippets for Claude Desktop, Zed, VS Code/Copilot and OpenCode are parsed by the
-        site tests; the Codex TOML structure follows OpenAI's documentation. MSMCP's stdio session
+        build checks; the Codex TOML structure follows OpenAI's documentation. MSMCP's stdio session
         was tested directly; these desktop and IDE clients were not launched in qualification.
       </p>
     </div>

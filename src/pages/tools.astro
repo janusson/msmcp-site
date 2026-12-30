@@ -101,7 +101,7 @@ const tasks = [
     boundary:
       "A pass means the observation is consistent with the hypothesis under that assumption; it does not confirm the formula, the adduct or the identity.",
     failures:
-      "A non-positive or non-finite mass is rejected as invalid input. An unknown class name raises rather than silently falling back.",
+      "A non-positive or non-finite mass is rejected as invalid input. An unknown class name is rejected as invalid input rather than silently falling back.",
     provenance:
       "The verdict text names the class and tolerance applied, so the assumption travels with the result.",
     example:
@@ -117,7 +117,7 @@ const tasks = [
     assumptions:
       "Shifts use a neutral-atom composition minus net charge times the electron mass; electron binding and ionisation energies are neglected.",
     output:
-      "Polarity, charge state, exact mass shift in daltons, and the m/z offset expression (already divided by |z| for multiply charged ions).",
+      "Polarity, charge state, exact mass shift in daltons, and the m/z offset expression, which divides the shift by |z| for multiply charged ions.",
     boundary:
       "A tabulated shift is arithmetic, not an assignment. The adduct still has to be consistent with the precursor mass and the observed fragments.",
     failures:
@@ -157,9 +157,9 @@ const tasks = [
     assumptions:
       "Classical scoring matches query peaks to the closest unused reference peak within the window, greedily in query order. Embedding scoring compares whole-spectrum vectors and needs real model weights.",
     output:
-      "A score between 0 and 1, matched peak counts and percentages on both sides, and the most intense unmatched query peaks.",
+      "Classical scoring returns a score between 0 and 1, matched peak counts and percentages on both sides, and the most intense unmatched query peaks. Embedding scoring returns a whole-spectrum cosine and no peak-match counts.",
     boundary:
-      "The score normalises over all peaks, so 1.0 means the matched peaks account for all intensity on both sides — not that the spectra are identical. It is not a probability.",
+      "The classical score normalises over all peaks, so 1.0 means the matched peaks account for all intensity on both sides — not that the spectra are identical. Embedding cosines can be signed; library search requires finite scores in [0, 1] and fails closed on a negative learned cosine. Neither score is a probability.",
     failures:
       "Non-positive m/z, negative intensity, a missing or duplicated side, or a tolerance outside (0, 1.0] is rejected. An unavailable embedding model raises instead of returning a number.",
     provenance:
@@ -254,7 +254,7 @@ const tasks = [
     boundary:
       "A released reference cannot be summarised, and a lost or interrupted job is reported as failed; interrupted work is not resumed.",
     failures:
-      "A well-formed but unknown handle or job ID is reported as a successful status, not a protocol error; malformed reference or job IDs return structured INVALID_ARGUMENT errors. Releasing or cancelling twice is safe.",
+      "Malformed job IDs (or malformed reference handles in tools that enforce the reference syntax) return INVALID_ARGUMENT. compute_cosine reports a malformed or unknown reference as REFERENCE_INVALID, summarise_reference reports a well-formed unknown handle as REFERENCE_INVALID, and release_reference reports any unknown or malformed handle as already gone. A well-formed unknown job ID is reported as a successful Failed (not found) or Unknown Job status. Releasing or cancelling twice is safe.",
     provenance: "Reference summaries carry the provenance of the registered spectrum.",
     example: 'check_search_status(job_id="<job ID from search_library>")',
   },
@@ -346,8 +346,8 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
       <code>openWorldHint=true</code> because optional model backends may download or load weights;
       classical scoring and the core analytical path stay offline.{" "}
       <code>extract_chromatograms</code> and <code>assess_acquisition_comparability</code> publish
-      domain-specific structured schemas; other tools return text or SDK-generated structured
-      wrappers.
+      domain-specific structured schemas; <code>load_spectrum</code> and <code>ping</code> return
+      typed structured objects, and other tools return text or SDK-generated structured wrappers.
     </p>
 
     {toolsByGroup.map((group) => (
@@ -478,8 +478,8 @@ const toolsByGroup = TOOL_GROUPS.map((group) => ({
         <span class="font-mono text-ink">Structured output:</span>
         <code>extract_chromatograms</code> and <code>assess_acquisition_comparability</code> publish
         domain-specific <code>outputSchema</code> objects with <code>schema_version: "1.0"</code> in{" "}
-        <code>structuredContent</code>; other tools return text or SDK-generated structured
-        wrappers.
+        <code>structuredContent</code>; <code>load_spectrum</code> and <code>ping</code> return
+        typed structured objects, and other tools return text or SDK-generated structured wrappers.
       </li>
       <li>
         <span class="font-mono text-ink">Async work:</span>

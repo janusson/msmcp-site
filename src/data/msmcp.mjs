@@ -168,7 +168,7 @@ export const ROUTES = [
   {
     path: "/tutorials/",
     label: "Tutorials",
-    description: "Five reproducible tutorials using the published MSMCP 1.1.0 tools.",
+    description: `Five reproducible tutorials using the published MSMCP ${RELEASE.version} tools.`,
   },
   {
     path: "/get-started/",
@@ -500,14 +500,14 @@ export const TOOLS = [
     input:
       "query_peaks or query_reference; reference_peaks or reference_reference; ms2_tolerance (Da, >0 and ≤1.0); instrument_class; scoring_method (classical, dreams, lsm-ms2).",
     output:
-      "Cosinus score 0–1, matched peak counts and percentages, and the most intense unmatched query peaks.",
+      "Classical scoring: cosine score 0–1, matched peak counts and percentages, and the most intense unmatched query peaks. Embedding methods: whole-spectrum cosine and no peak-match counts.",
     readsFiles: false,
     reference: "reads",
     state: "none",
     limits:
       "Each side needs exactly one source and at least one peak; inline lists allow at most 100,000 peaks per side, with exactly two finite numbers per peak (m/z > 0, intensity ≥ 0). The window defaults to the class (0.02 Da for generic).",
     caveats:
-      "A score is a normalised intensity agreement over all peaks, not a probability; embeddings require real model weights and raise rather than returning a plausible number. The tool declares openWorldHint=true because optional DreaMS/LSM-MS2 models may access the network or load local weights; classical scoring never does. Set MSMCP_DREAMS_CKPT to a pre-provisioned checkpoint for offline DreaMS inference.",
+      "A classical score is a normalised intensity agreement over all peaks, not a probability; embeddings require real model weights and raise rather than returning a plausible number. Embedding cosines can be signed; library search requires finite scores in [0, 1] and fails closed on a negative learned cosine. The tool declares openWorldHint=true because optional DreaMS/LSM-MS2 models may access the network or load local weights; classical scoring never does. Set MSMCP_DREAMS_CKPT to a pre-provisioned checkpoint for offline DreaMS inference.",
     call: "compute_cosine(query_peaks=[[120.0808, 100.0], [136.0757, 60.0]], reference_peaks=[[120.0808, 100.0], [136.0757, 60.0], [500.1000, 55.0]])",
   },
   {
@@ -709,6 +709,10 @@ export const VALIDATION_STATUSES = [
     status: "NOT VALIDATED",
     meaning:
       "The capability exists but no independent evidence yet supports the scientific claim. Software tests may still exist.",
+  },
+  {
+    status: "FAIL",
+    meaning: "Independent evidence contradicts the claim.",
   },
 ];
 
