@@ -342,15 +342,38 @@ entries; hypothetical failures were not added.
 - Repository, PyPI, release, changelog, citation, licence, validation and related
   project links are cross-checked by `make check-links`.
 
-## Technical maintenance review (2026-12-18)
+## Technical maintenance review (2026-12-18; dependency update 2026-12-31)
 
-- **Dependency advisories:** 4 moderate advisories remain in the build-time
-  `astro → svgo → css-select → css-what` chain (`css-what` 7.0.0). Upstream
-  `svgo@4.1.0` still declares `css-what: ^7.0.0` / `css-select: ^6.0.0`; the fixed
-  `css-what@8.1.0` would require forcing a major transitive override, and
-  `npm audit fix --force` proposes a breaking Astro downgrade. Not applied.
-  No runtime exposure exists: the site emits zero client JavaScript and does not
-  pass untrusted SVG/CSS to SVGO. `semver` was already patched to 7.8.6.
+- **Dependency advisories (2026-12-31):** `npm audit` on `main` reports 5
+  findings (3 moderate, 2 high) in the build-time `astro → svgo → css-select →
+css-what/domutils` chain: `css-what` 7.0.0 (GHSA-4x64-245j-54h4,
+  GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff), `domutils` 3.2.2
+  (GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762,
+  GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp, GHSA-67qx-9g9r-35qr), plus the
+  dependent `css-select`, `svgo` and `astro` entries. All are transitive
+  build-time packages; there is no runtime exposure because the site emits zero
+  client JavaScript and does not pass untrusted SVG/CSS to SVGO. The compatible
+  parts of Dependabot PRs #42 (prettier 3.10.3) and #44 (astro 7.5.3) are
+  included; astro 7.5.3+ still resolves the same SVGO chain.
+- **SVGO override semver exception:** `svgo@4.1.0` declares
+  `css-select: ^6.0.0` and `css-what: ^7.0.0`, while the patched releases are
+  outside those ranges (`css-select@7.0.0`, `css-what@8.1.0`, bringing
+  `domutils@4.1.2`). Package `overrides` pin `css-select@7.0.0` and
+  `css-what@8.1.0` deliberately, without `npm audit fix --force` or an Astro
+  downgrade. Compatibility evidence: SVGO's used API subset (`css-select`
+  `is`/`selectAll`/`selectOne`; `css-what` `parse`/`stringify`/enums) is
+  present, `svgo.optimize` with `preset-default`,
+  `removeAttributesBySelector` and `reusePaths` produces the same output on
+  `main` and this candidate, and an executable regression test in
+  `tests/site-contracts.test.mjs` runs those plugins. `npm audit` reports zero
+  findings; `make all` and the full qualification suite pass.
+- **Override removal condition:** remove both `overrides` only when an upstream
+  `svgo` release declares patched compatible ranges (or pulls patched
+  `css-select`/`css-what`/`domutils` itself) and a clean `npm ci`, `npm audit`
+  (zero findings), `make deps-sync`, `make all` and the unchanged SVGO
+  regression test pass with the overrides removed. Do not remove them earlier
+  just because the audit is clean. Keep the regression test with any future
+  SVGO update.
 - **CI:** weekly maintenance now reads `.node-version` (24) like the Pages gate;
   the Pages gate still runs the full offline `make all` before build/deploy.
 - **Accessibility/responsive/print:** `make check-render` passed across 9 routes ×

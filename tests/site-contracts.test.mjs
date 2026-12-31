@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
+import { optimize } from "svgo";
 import {
   ACQUISITION_FORMATS,
   ADDUCTS,
@@ -637,6 +638,55 @@ describe("repository configuration", () => {
     assert.equal(lock.packages[""].dependencies.astro, pkg.dependencies.astro);
     assert.equal(lock.packages[""].devDependencies.prettier, pkg.devDependencies.prettier);
     assert.equal(lock.packages[""].devDependencies.typescript, pkg.devDependencies.typescript);
+  });
+
+  it("keeps the audited svgo CSS-parser overrides installed", () => {
+    const pkg = JSON.parse(readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
+    const lock = JSON.parse(readFileSync(path.join(REPO_ROOT, "package-lock.json"), "utf8"));
+    assert.deepEqual(pkg.overrides, { "css-select": "7.0.0", "css-what": "8.1.0" });
+    assert.ok(lock.packages["node_modules/css-select"]?.version.startsWith("7."));
+    assert.ok(lock.packages["node_modules/css-what"]?.version === "8.1.0");
+    const domutils = lock.packages["node_modules/domutils"];
+    if (domutils) assert.ok(!domutils.version.startsWith("3."));
+  });
+
+  // svgo@4.1.0 declares css-select ^6 and css-what ^7, but the patched releases
+  // only exist at css-select 7 and css-what 8. This runs SVGO's CSS-selector
+  // path (css-what parsing and css-select matching) through real optimize()
+  // calls; keep it until an upstream svgo release accepts patched ranges.
+  it("optimizes SVG with SVGO's CSS-selector plugins under the patched overrides", () => {
+    const input = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" viewBox="0 0 120 60">
+  <defs>
+    <style>.keep { fill: #336699; } .obsolete { fill: #cc0000; }</style>
+  </defs>
+  <g class="obsolete" data-drop="yes">
+    <rect x="10" y="10" width="30" height="30" fill="#cc0000"/>
+  </g>
+  <g class="keep">
+    <path d="M10 10h30v30H10z"/>
+    <path d="M40 10h30v30H40z"/>
+    <path d="M10 10h30v30H10z"/>
+  </g>
+</svg>`;
+    const { data } = optimize(input, {
+      plugins: [
+        {
+          name: "removeAttributesBySelector",
+          params: {
+            selectors: [
+              { selector: "g.obsolete", attributes: ["class", "data-drop"] },
+              { selector: '[fill="#cc0000"]', attributes: "fill" },
+            ],
+          },
+        },
+        "preset-default",
+        "reusePaths",
+      ],
+    });
+    assert.equal(
+      data,
+      '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" viewBox="0 0 120 60" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><path d="M10 10h30v30H10z" id="reuse-0"/></defs><use xlink:href="#reuse-0"/><g style="fill:#369"><path d="M10 10h30v30H10zM40 10h30v30H40z"/><use xlink:href="#reuse-0"/></g></svg>',
+    );
   });
 
   it("pins the Node version CI uses in both places", () => {
