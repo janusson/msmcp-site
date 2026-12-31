@@ -12,6 +12,7 @@ import {
   TOOL_COUNT,
   UV_URL,
   VALIDATION_CAPABILITIES,
+  VALUES,
 } from "../data/msmcp.mjs";
 
 const title = "MSMCP — MCP server for mass spectrometry data";
@@ -123,6 +124,9 @@ const outline = [
           <a class="btn btn-ghost" href="/tutorials/">
             View tutorials <span aria-hidden="true">→</span>
           </a>
+          <a class="btn btn-ghost" href="/workflows/#worked-example">
+            Run the worked example <span aria-hidden="true">→</span>
+          </a>
         </div>
 
         <ul class="mt-7 flex flex-wrap gap-2">
@@ -184,6 +188,21 @@ const outline = [
         </li>
       ))}
     </ul>
+
+    <div class="card mt-6 p-5">
+      <p class="eyebrow">Reproducible calculations · caffeine example</p>
+      <p class="mt-2 max-w-3xl text-small leading-relaxed text-ink-soft">
+        Start from neutral monoisotopic mass M = {VALUES.massFeature.monoisotopic}, add the proton
+        shift ({VALUES.massFeature.adductShift}) to reach [M+H]+
+        {VALUES.massFeature.protonatedMz}, inspect the isotope envelope, and validate a precursor
+        error of {VALUES.massFeature.passError} ppm. These reference values are printed by MSMCP{" "}
+        {RELEASE.version} for caffeine (C8H10N4O2).
+      </p>
+      <a class="prose-link mt-3 inline-block text-small" href="/workflows/#worked-example">
+        Follow the synthetic worked example
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
 
     <div class="mt-6">
       <Caution id="candidates" />
