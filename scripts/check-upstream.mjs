@@ -119,18 +119,21 @@ async function main() {
   let library;
   let ingest;
   let massflowIo;
+  let serverJson;
   const toolSources = {};
 
   try {
-    [pyproject, readme, instruments, chem, library, ingest, massflowIo] = await Promise.all([
-      fetchText(`${RAW}/pyproject.toml`),
-      fetchText(`${RAW}/README.md`),
-      fetchText(`${RAW}/src/msmcp/instruments.py`),
-      fetchText(`${RAW}/src/msmcp/tools/chem.py`),
-      fetchText(`${RAW}/src/msmcp/library.py`),
-      fetchText(`${RAW}/src/msmcp/ingest.py`),
-      fetchText(`${RAW}/src/msmcp/massflow_io.py`),
-    ]);
+    [pyproject, readme, instruments, chem, library, ingest, massflowIo, serverJson] =
+      await Promise.all([
+        fetchText(`${RAW}/pyproject.toml`),
+        fetchText(`${RAW}/README.md`),
+        fetchText(`${RAW}/src/msmcp/instruments.py`),
+        fetchText(`${RAW}/src/msmcp/tools/chem.py`),
+        fetchText(`${RAW}/src/msmcp/library.py`),
+        fetchText(`${RAW}/src/msmcp/ingest.py`),
+        fetchText(`${RAW}/src/msmcp/massflow_io.py`),
+        fetchText(`${RAW}/server.json`),
+      ]);
     for (const file of TOOL_FILES) {
       toolSources[file] = await fetchText(`${RAW}/src/msmcp/tools/${file}`);
     }
@@ -148,6 +151,20 @@ async function main() {
   const extras = [...pyproject.matchAll(/^([a-z]+)\s*=\s*\[/gm)].map((m) => m[1]).filter(Boolean);
   for (const extra of ["imaging", "chem", "numpress", "ml"]) {
     check(`optional extra \"${extra}\" still exists`, extras.includes(extra), extras.join(", "));
+  }
+
+  try {
+    const manifest = JSON.parse(serverJson);
+    const packageVersions = (manifest.packages ?? []).map((entry) => entry.version);
+    check(
+      `upstream server.json version matches ${RELEASE.version}`,
+      manifest.version === RELEASE.version &&
+        packageVersions.length > 0 &&
+        packageVersions.every((version) => version === RELEASE.version),
+      `server=${manifest.version ?? "missing"}; packages=${packageVersions.join(", ") || "none"}`,
+    );
+  } catch (err) {
+    check(`upstream server.json matches ${RELEASE.version}`, false, err.message);
   }
 
   // ---- registered tools ---------------------------------------------------

@@ -629,6 +629,39 @@ describe("palette contrast contract", () => {
     assert.match(css, /\.nav-link-current\s*\{[^}]*font-weight:\s*700/);
     assert.match(css, /\.nav-link-current\s*\{[^}]*text-decoration:\s*underline/);
   });
+
+  it("defines a readable print palette independent of the OS colour scheme", () => {
+    const printStart = css.lastIndexOf("@media print");
+    assert.notEqual(printStart, -1, "missing print palette block");
+    const printBlock = css.slice(printStart);
+    const match = /:root\s*\{([\s\S]*?)\}/.exec(printBlock);
+    assert.ok(match, "print media must define :root colour tokens");
+    const tokens = {};
+    for (const m of match[1].matchAll(/--color-([a-z-]+):\s*(#[0-9a-fA-F]{3,6})\b/g)) {
+      tokens[m[1]] = m[2];
+    }
+    const pairs = [
+      ["ink", "canvas"],
+      ["ink-soft", "canvas"],
+      ["ink-mute", "canvas"],
+      ["head", "canvas"],
+      ["accent", "canvas"],
+      ["accent-ink", "canvas"],
+      ["mono-ink", "mono-bg"],
+      ["mono-accent", "mono-bg"],
+    ];
+    for (const [foreground, background] of pairs) {
+      const fg = tokens[foreground];
+      const bg = tokens[background];
+      assert.ok(fg, `missing print --color-${foreground}`);
+      assert.ok(bg, `missing print --color-${background}`);
+      const ratio = contrast(fg, bg);
+      assert.ok(
+        ratio >= 4.5,
+        `print --color-${foreground} (${fg}) on --color-${background} (${bg}): ${ratio.toFixed(2)}:1`,
+      );
+    }
+  });
 });
 
 describe("repository configuration", () => {
@@ -700,6 +733,22 @@ describe("repository configuration", () => {
     const source = readFileSync(path.join(REPO_ROOT, "src/pages/llms.txt.ts"), "utf8");
     assert.match(source, /from "..\/data\/msmcp\.mjs"/);
     assert.doesNotMatch(source, /1\.1\.0/);
+  });
+
+  it("keeps release-coupled page prose derived from the data module", () => {
+    for (const file of ["validation.astro", "tutorials.astro"]) {
+      const source = readFileSync(path.join(REPO_ROOT, "src/pages", file), "utf8");
+      assert.doesNotMatch(
+        source,
+        /1\.1\.0/,
+        `${file} hard-codes the pinned release instead of deriving it`,
+      );
+    }
+  });
+
+  it("polls both queued and running states in the headless smoke client", () => {
+    const source = readFileSync(path.join(REPO_ROOT, "src/pages/get-started.astro"), "utf8");
+    assert.match(source, /"Pending" not in report and "Running" not in report/);
   });
 
   it("does not ship a hand-maintained sitemap alongside the generated one", () => {

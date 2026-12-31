@@ -19,7 +19,7 @@ const outline = [
   { id: "validated", label: "What is validated" },
   { id: "partial", label: "What is partial" },
   { id: "not-validated", label: "What is not validated" },
-  { id: "records", label: "1.1.0 research results" },
+  { id: "records", label: "Research results" },
   { id: "tests", label: "Software tests" },
 ];
 
@@ -36,7 +36,7 @@ const byStatus = (status: string) =>
       each capability.
     </p>
 
-    <dl class="mt-7 grid gap-4 md:grid-cols-3">
+    <dl class="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       {VALIDATION_STATUSES.map((entry) => (
         <div class="card min-w-0 p-4">
           <dt>
@@ -246,10 +246,10 @@ const byStatus = (status: string) =>
   </section>
 
   <section id="records" class="shell scroll-mt-24 pb-14 md:pb-20">
-    <p class="eyebrow">05 · 1.1.0 research results</p>
+    <p class="eyebrow">05 · Research results</p>
     <h2 class="mt-3 section-heading">Selected results in MSMCP {RELEASE.version}.</h2>
     <p class="mt-4 max-w-3xl text-small leading-relaxed text-ink-soft">
-      MSMCP {RELEASE.version} adds bounded acquisition-context QC evidence and the read-only
+      The pinned release includes bounded acquisition-context QC evidence and the read-only
       comparability tool. Three research reports document measured behaviour without changing
       production scoring or statistical policy.
     </p>

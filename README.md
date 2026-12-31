@@ -298,6 +298,57 @@ all`, `make check-examples`, `make check-links`, and `make check-render`.
 6. Commit the release bump as one coherent change; open a draft PR. Do not merge
    or deploy without owner authorization.
 
+### Maintenance mode (2026-12-28)
+
+The site is synchronized with MSMCP 1.1.0, the latest published release (PyPI,
+GitHub Release and annotated tag agree; re-verified 2026-12-28 via
+`make check-upstream`). MSMCP 1.2.0 is not published as of that date; when it
+ships, follow "Updating the pinned release" above.
+
+Active development has stopped. Future changes are limited to:
+
+- release synchronization when a new MSMCP version is published;
+- defect, security and compatibility fixes;
+- documentation corrections required to keep the site accurate for the
+  published release.
+
+New sections, redesigns and feature work are out of scope. Dependency updates
+follow the standing policy: patch/minor toolchain bumps are acceptable when the
+deterministic gate (`make all`) stays green; forcing or major upgrades need an
+explicit justification recorded in the "Technical maintenance review" notes.
+
+### 1.2.0 candidate synchronization checklist (prepared 2026-12-30)
+
+**Status: NOT PUBLISHED — do not sync production content.** As of 2026-12-30 the
+upstream annotated tag `1.2.0` resolves to commit
+`dc91e64452e6e1c7bb712e08b9ea25d9592f5326` (2026-12-28), but PyPI latest is
+1.1.0 (no 1.2.0 files) and GitHub Releases has no 1.2.0 entry. Production
+content stays pinned to 1.1.0. Candidate changes are prepared separately on a
+local candidate branch; do not merge, publish or deploy them until the
+publication checks pass and the owner authorizes the sync.
+
+- [ ] Verify PyPI latest is 1.2.0 with artifacts, `requires-python >=3.13` and
+      the registry ownership marker; record publication timestamps and artifact
+      hashes from PyPI rather than inventing them.
+- [ ] Verify GitHub Release 1.2.0 is published (not draft/prerelease) and tag
+      `1.2.0` still resolves to the recorded commit; re-read the tag commit and date.
+- [ ] Update `RELEASE` (version, commit, taggedAt), fixture/example-spec versions
+      and provenance, README release facts, and every release-derived string.
+- [ ] Sync the 1.2.0 change set: raw signed embedding cosine in `[-1, 1]` under
+      `msmcp.search.similarity.embedding.signed.v1`; `MSMCP_LIBRARY_VALIDATION_MODE`
+      (`cached` default / `strict`) and `MSMCP_LIBRARY_VALIDATION_CACHE`; validation
+      receipt statuses, cache failures and post-scan recheck; unchanged 16-tool
+      inventory, tool arguments, structured error contract, packaging and Python
+      floor; `docs/upgrading.md` and `docs/roadmap.md` links.
+- [ ] Re-capture every quantitative example against the published 1.2.0 wheel
+      with `scripts/capture-examples.py`; investigate any difference; update
+      `VALUES`, the example spec and tutorials only from captured output; run
+      `make check-examples` within declared tolerances.
+- [ ] Run `make all`, `make check-upstream` (including the `server.json` version
+      check), `make check-links`, `make check-examples` and `make check-render`.
+- [ ] Obtain owner review/authorization, then commit the coherent release sync
+      and deploy through the gated Pages workflow.
+
 ## Independent onboarding qualification (2026-12-18)
 
 Performed against the published `msmcp==1.1.0` wheel:
@@ -377,8 +428,9 @@ css-what/domutils` chain: `css-what` 7.0.0 (GHSA-4x64-245j-54h4,
 - **CI:** weekly maintenance now reads `.node-version` (24) like the Pages gate;
   the Pages gate still runs the full offline `make all` before build/deploy.
 - **Accessibility/responsive/print:** `make check-render` passed across 9 routes ×
-  5 viewports, both colour schemes and print; screenshots reviewed for the new
-  tutorials page and navigation.
+  5 viewports, both colour schemes and print. The print stylesheet pins a
+  high-contrast light palette so printing from a dark-mode browser does not put
+  dark-theme text tokens on white paper.
 - **Asset/build sizes:** HTML stays under the 120 KB per-page budget, zero JS files
   emitted, one CSS bundle, one OG image and favicon.
 - **Documentation consistency:** 16 tools, 13 environment variables, 9 routes and

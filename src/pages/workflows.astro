@@ -15,6 +15,8 @@ const outline = [
   { id: "reproduce", label: "Reproduce" },
 ];
 
+const massFeature = VALUES.massFeature;
+
 const unknownSteps = [
   {
     title: "Define the allowed root",
@@ -53,8 +55,8 @@ const unknownSteps = [
   },
   {
     title: "Test the chemistry you think you have",
-    body: "Calculate the adduct shift, generate the expected isotope envelope, then compare the observed precursor against a theoretical mass at a stated tolerance. Each result reports the assumption used.",
-    call: 'predict_adduct_offset(adduct_string="[M+H]+")\nannotate_isotopes(identifier="C8H10N4O2", isotopologues=3)\nvalidate_precursor(theoretical_mass=194.0804, experimental_mass=194.0831, instrument_class="orbitrap")',
+    body: `Calculate the adduct shift, generate the expected isotope envelope, then compare the observed precursor against the theoretical m/z at a stated tolerance. For caffeine (C8H10N4O2), neutral M is ${massFeature.monoisotopic} Da and the [M+H]+ shift is ${massFeature.adductShift} Da, giving ${massFeature.protonatedMz} m/z; an observed ${VALUES.caffeine.listRow.precursor} passes at ${massFeature.passError} ppm under the orbitrap class. Each result reports the assumption used.`,
+    call: `${massFeature.adductCall}\n${massFeature.isotopeCall}\n${massFeature.passCall}`,
   },
   {
     title: "Compare against a reference spectrum you already trust",
