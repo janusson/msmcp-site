@@ -298,6 +298,25 @@ all`, `make check-examples`, `make check-links`, and `make check-render`.
 6. Commit the release bump as one coherent change; open a draft PR. Do not merge
    or deploy without owner authorization.
 
+### Maintenance mode (2026-12-28)
+
+The site is synchronized with MSMCP 1.1.0, the latest published release (PyPI,
+GitHub Release and annotated tag agree; re-verified 2026-12-28 via
+`make check-upstream`). MSMCP 1.2.0 is not published as of that date; when it
+ships, follow "Updating the pinned release" above.
+
+Active development has stopped. Future changes are limited to:
+
+- release synchronization when a new MSMCP version is published;
+- defect, security and compatibility fixes;
+- documentation corrections required to keep the site accurate for the
+  published release.
+
+New sections, redesigns and feature work are out of scope. Dependency updates
+follow the standing policy: patch/minor toolchain bumps are acceptable when the
+deterministic gate (`make all`) stays green; forcing or major upgrades need an
+explicit justification recorded in the "Technical maintenance review" notes.
+
 ### 1.2.0 candidate synchronization checklist (prepared 2026-12-30)
 
 **Status: NOT PUBLISHED — do not sync production content.** As of 2026-12-30 the
