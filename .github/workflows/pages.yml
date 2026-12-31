@@ -20,9 +20,11 @@ permissions:
   pages: write
   id-token: write
 
+# Cancel superseded pull-request runs, but never cancel a Pages deployment on
+# main; main runs in the same group serialize instead.
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('pages-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   gate:
